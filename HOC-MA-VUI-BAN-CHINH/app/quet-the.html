@@ -142,20 +142,23 @@ header .t{font-weight:900;font-size:16px;line-height:1.1}header .t small{display
     if (!stream) return;
     var t0 = performance.now(); try { scan(); } catch (e) {}
     var dt = performance.now() - t0; frameMs = frameMs * 0.7 + dt * 0.3; nFrames++;
-    if (nFrames % 8 === 0) { if (frameMs > 700 && maxW > 1600) maxW -= 160; else if (frameMs < 300 && maxW < 1920) maxW += 160; /* không xuống dưới 1600: ảnh nhỏ hơn thì thẻ ở xa không đọc được */ }
+    /* 2.60: máy chậm thì hạ dần tới 1280 (trước đây chỉ tới 1600 nên máy yếu mất gần 1 giây mỗi khung). */
+    if (nFrames % 6 === 0) { if (frameMs > 380 && maxW > 1280) maxW -= 160; else if (frameMs < 200 && maxW < 1920) maxW += 160; }
     timer = setTimeout(loop, Math.max(30, Math.min(200, dt * 0.25)));
   }
   function scan() {
     var v = $('v'); if (!stream || !det || v.readyState < 2 || !v.videoWidth) return;
     var vw = v.videoWidth, vh = v.videoHeight, k = Math.min(1, maxW / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
-    can = can || document.createElement('canvas'); var x = can.getContext('2d', { willReadFrequently: true }), found = [], mode = nFrames % 3;
+    can = can || document.createElement('canvas'); var x = can.getContext('2d', { willReadFrequently: true }), found = [];
+    /* 2.60: máy nhanh quét luân phiên cả khung / nửa trái / nửa phải; máy chậm quét cả khung nhiều hơn (cả – trái – cả – phải). */
+    var mode = frameMs > 300 ? [0, 1, 0, 2][nFrames % 4] : nFrames % 3;
     /* Lượt 1: cả khung hình. Lượt 2, 3: nửa trái / nửa phải phóng to 1,5 lần – để đọc được thẻ nhỏ ở cuối lớp. */
     try {
       if (mode === 0) {
         if (can.width !== w || can.height !== h) { can.width = w; can.height = h; }
         x.drawImage(v, 0, 0, w, h); found = det.detect(x.getImageData(0, 0, w, h));
       } else {
-        var U = 1.5, half = vw > vh, sw = half ? Math.round(vw * 0.56) : vw, sh = half ? vh : Math.round(vh * 0.56);
+        var U = 1.5 * k, half = vw > vh, sw = half ? Math.round(vw * 0.56) : vw, sh = half ? vh : Math.round(vh * 0.56);
         var sx = half && mode === 2 ? vw - sw : 0, sy = !half && mode === 2 ? vh - sh : 0, tw = Math.round(sw * U), th = Math.round(sh * U);
         if (can.width !== tw || can.height !== th) { can.width = tw; can.height = th; }
         x.imageSmoothingQuality = 'high'; x.drawImage(v, sx, sy, sw, sh, 0, 0, tw, th);
@@ -165,19 +168,21 @@ header .t{font-weight:900;font-size:16px;line-height:1.1}header .t small{display
       }
     } catch (e) { return; }
     var now = Date.now(), live = state && state.phase === 'answer' && !state.paused, deck = state ? state.deck || [] : [], got = state ? state.got || [] : [], seen = [], fresh = 0;
-    /* 2.57: chống nhận nhầm. Mỗi lần thấy thẻ là 1 phiếu (mã sai 1 bit chỉ tính nửa phiếu).
-       Thẻ mới: cần ≥ 2 phiếu cùng một chữ, cách nhau ≥ 0,2 giây. Đổi đáp án đã nhận: cần ≥ 3 phiếu, giữ ≥ 0,6 giây.
+    /* 2.57 → 2.60: chống nhận nhầm. Mỗi lần thấy thẻ là 1 phiếu (mã sai 1 bit chỉ tính nửa phiếu).
+       Thẻ mới: đủ 1 phiếu là nhận. Đổi đáp án đã nhận: cần ≥ 2 phiếu, giữ ≥ 0,4 giây.
        Thẻ đang xoay (nghiêng giữa hai chữ) hoặc méo thì không tính. */
     var cnt = {};
     found.forEach(function (m) { cnt[m.id] = (cnt[m.id] || 0) + 1; });
     found.forEach(function (m) {
       var no = m.id + 1; if (deck.length && deck.indexOf(no) < 0) return;
       if (cnt[m.id] > 1 || !squareOk(m)) return;
-      var L = letterOf(m), steady = tiltOf(m) <= 25; seen.push({ no: no, L: L, m: m, unsure: !steady });
+      var L = letterOf(m), steady = tiltOf(m) <= 30; seen.push({ no: no, L: L, m: m, unsure: !steady });
       if (!live || !steady) return;
       var gap = Math.max(1500, frameMs * 5), w1 = m.hammingDistance ? 0.5 : 1;
       var p = pend[no]; if (p && p.L === L && now - p.t < gap) { p.v += w1; p.t = now; } else pend[no] = p = { L: L, v: w1, t: now, t0: now };
-      var need = mine[no] ? 3 : 2, hold = mine[no] ? 600 : 200;
+      /* 2.60: thẻ mới đọc rõ (không sai bit nào) thì nhận ngay từ lần thấy đầu; đọc sai 1 bit thì cần 2 lần.
+         Đổi đáp án đã nhận: cần 2 lần thấy, giữ ≥ 0,4 giây (trước 3 lần, 0,6 giây). */
+      var need = mine[no] ? 2 : 1, hold = mine[no] ? 400 : 0;
       if (p.v >= need && now - p.t0 >= hold && mine[no] !== L) { if (!mine[no]) fresh++; mine[no] = L; dirty[no] = L; }
     });
     if (state && state.phase === 'setup' && seen.length && now - sentAt > 500) { var t = {}; seen.forEach(function (x) { t[x.no] = x.L; }); rt.send('test', { cards: t }); sentAt = now; }

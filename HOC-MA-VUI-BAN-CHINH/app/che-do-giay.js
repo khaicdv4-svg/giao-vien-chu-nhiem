@@ -344,7 +344,8 @@
       if (S.phase !== 'answer' || S.paused) return;
       var p = pending[no];
       if (p && p.L === L && now - p.t < 1500) { p.n++; p.t = now; } else pending[no] = p = { L: L, n: 1, t: now };
-      if (p.n >= 2) record(no, L, 'cam');
+      /* 2.60: mã đọc rõ (không sai bit nào) thì nhận ngay; sai 1 bit thì chờ thấy lần thứ hai. */
+      if (p.n >= 2 || !m.hammingDistance) record(no, L, 'cam');
     });
     drawOverlay(seen, w, h);
     if (!S) paintTest();
