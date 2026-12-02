@@ -611,7 +611,7 @@
   }
   function playHtml() {
     return '<div class="cdg-game"><div class="page-title"><div><h2>🃏 CHẾ ĐỘ GIẤY</h2><p>' + esc(className()) + ' · ' + esc(S.sourceName) + '</p></div><div class="toolbar"><button class="btn soft" data-cdg="pause" id="cdgPauseBtn">Ⅱ Tạm dừng</button>' + (cfg.src === 'pc' ? '<button class="btn soft" id="cdgCamBtn" data-cdg="cam">📷 Tắt camera</button>' : '') + '<button class="btn soft" data-cdg="finish">Kết thúc</button></div></div>'
-      + '<div class="cdg-stage"><section><div class="cdg-q" id="cdgStage"><div class="cdg-qhead"><span id="cdgNo"></span><span class="cdg-clock" id="cdgClock"></span></div><div id="cdgPaused"></div><div id="cdgQuestion"></div><div id="cdgImg"></div><div class="cdg-opts" id="cdgOpts"></div><div class="cdg-acts" id="cdgActs"></div></div>'
+      + '<div class="cdg-stage"><section><div class="cdg-q" id="cdgStage"><div class="cdg-sky" id="cdgSky"></div><div class="cdg-qhead"><span id="cdgNo"></span><span class="cdg-left" id="cdgLeft"></span><span class="cdg-clock" id="cdgClock"></span></div><div id="cdgPaused"></div><div id="cdgQuestion"></div><div id="cdgImg"></div><div class="cdg-opts" id="cdgOpts"></div><div class="cdg-acts" id="cdgActs"></div></div>'
       + '<div class="cdg-tiles" id="cdgTiles"></div></section>'
       + '<aside class="cdg-side"><div class="cdg-box cdg-countbox"><div class="cdg-ring" id="cdgRing"></div><div class="cdg-count" id="cdgCount"></div></div>'
       + (cfg.src === 'phone'
@@ -624,6 +624,68 @@
     if (S.phase === 'answer' && S.left > 0) { var s = Math.ceil(S.left); el.textContent = '⏱ ' + s + ' giây'; el.classList.toggle('low', s <= 5); }
     else if (S.phase === 'reveal' && S.nextLeft !== null) { el.textContent = 'Câu tiếp sau ' + Math.max(0, Math.ceil(S.nextLeft)) + ' giây'; el.classList.remove('low'); }
     else { el.textContent = ''; el.classList.remove('low'); }
+  }
+  /* 2.61: tên học sinh trôi nhẹ trên màn hình câu hỏi. Chưa nhận đáp án: trôi lơ lửng. Nhận rồi: bay vào ô đếm bên phải. */
+  var SKY = { q: -1, box: null, items: {}, raf: 0, last: 0 };
+  var ANIMALS = ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐨', '🐸', '🐵', '🦁', '🐯', '🐮', '🐷', '🐧', '🦉', '🐙', '🦋', '🐢', '🦄', '🐬'];
+  function animalOf(name) { var h = 0; String(name || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return ANIMALS[h % ANIMALS.length]; }
+  function skyCss() {
+    if (doc.getElementById('cdgSkyCss')) return;
+    var st = doc.createElement('style'); st.id = 'cdgSkyCss';
+    st.textContent = '.cdg-q{position:relative}.cdg-q>:not(.cdg-sky){position:relative;z-index:1}'
+      + '.cdg-sky{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:16px}'
+      + '.cdg-bub{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.7);border:2px solid #c4b5fd;border-radius:999px;padding:2px 10px 2px 2px;font:700 clamp(14px,1.3vw,20px) system-ui,sans-serif;color:#1e1b4b;box-shadow:0 4px 12px #4c1d9522;white-space:nowrap;will-change:transform}'
+      + '.cdg-bub i{font-style:normal;font-size:clamp(20px,2vw,30px);width:1.9em;height:1.9em;display:grid;place-items:center;background:#ede9fe;border-radius:50%}'
+      + '.cdg-bub.wait{animation:cdgWait 1.6s ease-in-out infinite}@keyframes cdgWait{50%{box-shadow:0 0 0 5px #fde68a88}}'
+      + '.cdg-left{font-weight:800;color:#b45309;font-size:clamp(15px,1.4vw,20px);margin-left:auto;margin-right:12px;background:#fff;border-radius:999px;padding:3px 12px;box-shadow:0 2px 8px #0002}';
+    doc.head.appendChild(st);
+  }
+  function skyClear() { Object.keys(SKY.items).forEach(function (k) { SKY.items[k].el.remove(); delete SKY.items[k]; }); }
+  function skyAdd(st, box) {
+    var el = doc.createElement('div'); el.className = 'cdg-bub wait';
+    el.innerHTML = '<i>' + animalOf(st.name) + '</i><span>' + esc(st.name) + '</span>';
+    box.appendChild(el);
+    var W = box.clientWidth, H = box.clientHeight, sp = 10 + Math.random() * 10;
+    SKY.items[st.no] = { el: el, x: Math.random() * Math.max(1, W - el.offsetWidth), y: Math.random() * Math.max(1, H - el.offsetHeight), vx: (Math.random() < .5 ? -1 : 1) * sp * 1.4, vy: (Math.random() < .5 ? -1 : 1) * sp * .8 };
+  }
+  function skyFly(no) {
+    var it = SKY.items[no]; if (!it) return; delete SKY.items[no];
+    var ring = doc.getElementById('cdgCount'), el = it.el;
+    el.classList.remove('wait');
+    if (!ring) { el.remove(); return; }
+    var r = el.getBoundingClientRect(), t = ring.getBoundingClientRect();
+    var dx = (t.left + t.width / 2) - (r.left + r.width / 2), dy = (t.top + t.height / 2) - (r.top + r.height / 2);
+    anim(el, [{ transform: 'translate(' + it.x + 'px,' + it.y + 'px) scale(1)', opacity: 1 }, { transform: 'translate(' + (it.x + dx) + 'px,' + (it.y + dy) + 'px) scale(.35)', opacity: 0 }], 900, function () { var rg = doc.getElementById('cdgRing'); if (rg) { rg.classList.remove('bump'); void rg.offsetWidth; rg.classList.add('bump'); } });
+  }
+  function skyStep(t) {
+    var box = skyBox(); if (!box || !S) { SKY.raf = 0; return; }
+    var dt = SKY.last ? Math.min(.1, (t - SKY.last) / 1000) : 0; SKY.last = t;
+    if (S.phase === 'answer' && !S.paused) {
+      var W = box.clientWidth, H = box.clientHeight;
+      Object.keys(SKY.items).forEach(function (k) {
+        var it = SKY.items[k], mx = Math.max(0, W - it.el.offsetWidth), my = Math.max(0, H - it.el.offsetHeight);
+        it.x += it.vx * dt; it.y += it.vy * dt;
+        if (it.x < 0) { it.x = 0; it.vx = Math.abs(it.vx); } else if (it.x > mx) { it.x = mx; it.vx = -Math.abs(it.vx); }
+        if (it.y < 0) { it.y = 0; it.vy = Math.abs(it.vy); } else if (it.y > my) { it.y = my; it.vy = -Math.abs(it.vy); }
+        it.el.style.transform = 'translate(' + it.x.toFixed(1) + 'px,' + it.y.toFixed(1) + 'px)';
+      });
+    }
+    SKY.raf = requestAnimationFrame(skyStep);
+  }
+  function skyBox() { return doc.getElementById('cdgSky'); }
+  function skySync() {
+    var box = skyBox(), left = doc.getElementById('cdgLeft');
+    if (!box || !S) return;
+    skyCss();
+    if (box !== SKY.box || S.q !== SKY.q) { skyClear(); SKY.box = box; SKY.q = S.q; }
+    if (S.phase !== 'answer') { skyClear(); if (left) left.textContent = ''; return; }
+    var m = ansMap(), roster = S.roster || [], waiting = roster.filter(function (st) { return !m[st.no]; }).length;
+    if (left) left.textContent = waiting ? 'Còn ' + waiting + ' em chưa nộp' : 'Đã đủ cả lớp ✓';
+    roster.forEach(function (st) {
+      if (m[st.no]) { if (SKY.items[st.no]) skyFly(st.no); }
+      else if (!SKY.items[st.no]) skyAdd(st, box);
+    });
+    if (!SKY.raf) { SKY.last = 0; SKY.raf = requestAnimationFrame(skyStep); }
   }
   function paintPlay() {
     if (!S || S.phase === 'end') return;
@@ -651,6 +713,7 @@
     }).join('');
     var pb = doc.getElementById('cdgPauseBtn'); if (pb) pb.textContent = S.paused ? '▶ Tiếp tục' : 'Ⅱ Tạm dừng';
     paintClock(); if (cfg.src === 'pc') paintCam(); paintLink();
+    skySync();
   }
   function starsHtml(rows, n) {
     var top = rows.filter(function (r) { return r.right > 0; }).sort(function (a, b) { return b.right - a.right || a.no - b.no; }), best = top.length ? top[0].right : 0, stars = top.filter(function (r) { return r.right === best; });
