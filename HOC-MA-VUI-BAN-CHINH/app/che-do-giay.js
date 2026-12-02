@@ -614,7 +614,7 @@
     var st = doc.createElement('style'); st.id = 'cdgWaitCss';
     st.textContent = '.cdg-waitlist{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto;align-content:flex-start}'
       + '.cdg-wchip{display:inline-flex;align-items:center;gap:6px;background:#fef3c7;border:1px solid #f59e0b;border-radius:999px;padding:4px 10px;font-size:clamp(14px,1.2vw,17px);font-weight:700;color:#78350f}'
-      + '.cdg-wchip i{font-style:normal;background:#f59e0b;color:#fff;border-radius:6px;padding:0 6px;font-size:13px}'
+      + '.cdg-wchip{background:#dcfce7;border-color:#22c55e;color:#14532d}.cdg-wchip i{font-style:normal;background:#16a34a;color:#fff;border-radius:6px;padding:0 6px;font-size:13px}.cdg-wchip b{margin-left:2px;background:#fff;border-radius:6px;padding:0 6px;color:#1e1b4b}'
       + '.cdg-waitlist em{color:#15803d;font-weight:700}';
     doc.head.appendChild(st);
   }
@@ -623,7 +623,7 @@
       + '<div class="cdg-stage"><section><div class="cdg-q" id="cdgStage"><div class="cdg-qhead"><span id="cdgNo"></span><span class="cdg-left" id="cdgLeft"></span><span class="cdg-clock" id="cdgClock"></span></div><div id="cdgPaused"></div><div id="cdgQuestion"></div><div id="cdgImg"></div><div class="cdg-opts" id="cdgOpts"></div><div class="cdg-acts" id="cdgActs"></div></div>'
       + '<div class="cdg-sky" id="cdgSky"></div><div class="cdg-tiles" id="cdgTiles"></div></section>'
       + '<aside class="cdg-side"><div class="cdg-box cdg-countbox"><div class="cdg-ring" id="cdgRing"></div><div class="cdg-count" id="cdgCount"></div></div>'
-      + '<div class="cdg-box cdg-waitbox"><h3 class="cdg-feed-h">⏳ Chưa nộp <span id="cdgWaitN"></span></h3><div class="cdg-waitlist" id="cdgWaitList"></div></div>'
+      + '<div class="cdg-box cdg-waitbox"><h3 class="cdg-feed-h">✅ Đã nộp <span id="cdgWaitN"></span></h3><div class="cdg-waitlist" id="cdgWaitList"></div></div>'
       + (cfg.src === 'phone'
         ? '<div class="cdg-box cdg-mini-phone"><div class="qr" data-cdg-qr data-cdg="qr" title="Bấm để phóng to"></div><div><p class="cdg-link" data-cdg-link></p><p class="cdg-msg">Mã phòng <b data-cdg-code></b></p><button class="btn soft" type="button" data-cdg="qr">⛶ Mã QR</button></div></div>'
         : '<div class="cdg-box"><div class="cdg-cam" id="cdgCamBox"><video id="cdgVideo" autoplay muted playsinline></video><canvas id="cdgOverlay"></canvas><div class="off">Camera đang tắt.<br>Vẫn chơi được: bấm vào ô tên học sinh để ghi đáp án.</div></div><p class="cdg-msg" id="cdgCamMsg"></p></div>')
@@ -643,8 +643,8 @@
     if (doc.getElementById('cdgSkyCss')) return;
     var st = doc.createElement('style'); st.id = 'cdgSkyCss';
     st.textContent = ''
-      + '.cdg-sky{position:relative;height:118px;margin:10px 0 4px;pointer-events:none;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.35);border:2px dashed #c4b5fd}'
-      + '.cdg-bub{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.7);border:2px solid #c4b5fd;border-radius:999px;padding:2px 10px 2px 2px;font:700 clamp(14px,1.3vw,20px) system-ui,sans-serif;color:#1e1b4b;box-shadow:0 4px 12px #4c1d9522;white-space:nowrap;will-change:transform}'
+      + '.cdg-sky{position:relative;height:clamp(260px,calc(100vh - 470px),620px);margin:12px 0 0;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.35);border:2px dashed #c4b5fd}'
+      + '.cdg-bub{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.7);border:2px solid #c4b5fd;border-radius:999px;padding:2px 10px 2px 2px;font:700 clamp(14px,1.3vw,20px) system-ui,sans-serif;color:#1e1b4b;box-shadow:0 4px 12px #4c1d9522;white-space:nowrap;will-change:transform;cursor:pointer}'
       + '.cdg-bub i{font-style:normal;font-size:clamp(20px,2vw,30px);width:1.9em;height:1.9em;display:grid;place-items:center;background:#ede9fe;border-radius:50%}'
       + '.cdg-bub.wait{animation:cdgWait 1.6s ease-in-out infinite}@keyframes cdgWait{50%{box-shadow:0 0 0 5px #fde68a88}}'
       + '.cdg-left{font-weight:800;color:#b45309;font-size:clamp(15px,1.4vw,20px);margin-left:auto;margin-right:12px;background:#fff;border-radius:999px;padding:3px 12px;box-shadow:0 2px 8px #0002}';
@@ -654,6 +654,7 @@
   function skyAdd(st, box) {
     var el = doc.createElement('div'); el.className = 'cdg-bub wait';
     el.innerHTML = '<i>' + animalOf(st.name) + '</i><span>' + esc(st.name) + '</span>';
+    el.setAttribute('data-cdg-tile', st.no); el.title = 'Bấm để ghi đáp án bằng tay';
     box.appendChild(el);
     var W = box.clientWidth, H = box.clientHeight, sp = 10 + Math.random() * 10;
     SKY.items[st.no] = { el: el, x: Math.random() * Math.max(1, W - el.offsetWidth), y: Math.random() * Math.max(1, H - el.offsetHeight), vx: (Math.random() < .5 ? -1 : 1) * sp * 1.4, vy: (Math.random() < .5 ? -1 : 1) * sp * .8 };
@@ -716,18 +717,18 @@
     if (ring) ring.style.setProperty('--p', pct);
     var fd = doc.getElementById('cdgFeed'); if (fd) fd.innerHTML = feedHtml();
     var wl = doc.getElementById('cdgWaitList'); if (wl) {
-      var wait = S.roster.filter(function (st) { return !m[st.no]; });
-      doc.getElementById('cdgWaitN').textContent = '(' + wait.length + ')';
-      wl.innerHTML = wait.map(function (st) { return '<span class="cdg-wchip"><i>' + st.no + '</i>' + esc(st.name) + '</span>'; }).join('') || '<em>Cả lớp đã nộp ✓</em>';
+      var done = S.roster.filter(function (st) { return m[st.no]; });
+      doc.getElementById('cdgWaitN').textContent = '(' + done.length + ')';
+      wl.innerHTML = done.map(function (st) { return '<span class="cdg-wchip"><i>' + st.no + '</i>' + esc(st.name) + ' <b>' + m[st.no] + '</b></span>'; }).join('') || '<em>Chưa có bạn nào</em>';
     }
+    /* 2.62: lúc đang nhận đáp án chỉ có vùng tên bay; lúc chốt đáp án thì hiện danh sách Đúng / Chưa đúng như cũ. */
+    var skyEl = doc.getElementById('cdgSky'), tlEl = doc.getElementById('cdgTiles');
+    if (skyEl) skyEl.style.display = rev ? 'none' : '';
+    if (tlEl) tlEl.style.display = rev ? '' : 'none';
     skySync();
     doc.getElementById('cdgCount').innerHTML = got + '/' + exp.length + '<small>' + (rev ? 'bạn trả lời · ' + c[q.correct] + ' bạn đúng' : 'bạn đã giơ thẻ') + (extra > 0 ? ' · +' + extra + ' bạn vắng' : '') + '</small>';
     var tl = doc.getElementById('cdgTiles'); tl.classList.toggle('lists', rev);
-    if (rev) tl.innerHTML = listsHtml(S.q); else tl.innerHTML = S.roster.map(function (st) {
-      var a = m[st.no], cls = a ? (rev ? (LET.indexOf(a) === q.correct ? ' right' : ' wrong') : ' done') : '';
-      if (cfg.absent && st.absent && !a) cls += ' abs';
-      return '<button type="button" class="cdg-tile' + cls + (a && feed[0] && feed[0].no === st.no && Date.now() - feed[0].t < 1200 ? ' pop' : '') + '" data-cdg-tile="' + st.no + '" title="Bấm để ghi đáp án bằng tay"><i>' + st.no + '</i><span>' + esc(st.name) + '</span>' + (a && cfg.show === 'now' ? '<em>' + a + '</em>' : '') + '</button>';
-    }).join('');
+    if (rev) tl.innerHTML = listsHtml(S.q); else tl.innerHTML = '';
     var pb = doc.getElementById('cdgPauseBtn'); if (pb) pb.textContent = S.paused ? '▶ Tiếp tục' : 'Ⅱ Tạm dừng';
     paintClock(); if (cfg.src === 'pc') paintCam(); paintLink();
   }
