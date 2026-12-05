@@ -1,0 +1,64 @@
+# Lộ trình phát triển Học mà vui
+
+Học mà vui là dự án dài hạn, cả trường đang dùng. Làm theo thứ tự giai đoạn, giữ bản đang chạy ổn rồi mới thêm phần lớn.
+Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả trường dùng (nhánh `main` của repo `giao-vien-chu-nhiem`) hoặc đã gộp vào nhánh làm việc của bản nâng cấp. AI làm xong việc nào thì đánh dấu ngay trong file này.
+
+File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
+
+Cập nhật lần cuối: 05/12/2026, bản 2.71.
+
+## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
+
+Đã có:
+
+- [x] Phát cho toàn bộ giáo viên trong trường dùng (22/10/2026)
+- [x] Gọi tên, vòng quay, chia nhóm, điểm danh, thi đua theo tổ
+- [x] Kho câu hỏi: nhập Word, Excel, TXT, CSV, JSON; thêm câu vào bộ có sẵn (2.68)
+- [x] Trò chơi dùng câu hỏi trong Kho, có Chế độ giấy quét thẻ A, B, C, D bằng điện thoại (2.44 đến 2.65)
+- [x] Trò chơi mới Bảng con thông minh: học sinh viết bảng con, điện thoại chụp gửi lên máy chiếu (2.66, 2.67)
+- [x] Danh sách trò chơi dùng chung: thêm trò mới chỉ cần khai báo một chỗ (2.71)
+- [x] Trợ lý AI trên bản web, mỗi người tự dán khóa Gemini của mình (2.10)
+- [x] Lấy bài từ PPCT Hub làm nguồn soạn câu hỏi, đăng nhập bằng Gmail giáo viên, tổ trưởng duyệt Gmail (2.46 đến 2.55)
+- [x] Đồng bộ máy tính và điện thoại bằng mã QR, dữ liệu mã hóa trên máy (05/12/2026)
+- [x] Đếm lượt dùng app theo ngày, ẩn danh (2.63)
+- [x] Điện thoại: xếp gọn nút và thẻ lọc (2.69)
+
+Còn phải làm:
+
+- [ ] Đưa `SPEC.md` và `ROADMAP.md` lên nhánh `main` của `giao-vien-chu-nhiem`
+- [ ] Thống nhất số phiên bản: README ghi 2.8, đầu `DOC-TRUOC.md` ghi 2.15, `sw.js` đã là 2.71. Lấy số trong `sw.js` làm chuẩn
+- [ ] Gom các file thử nghiệm cũ ở gốc repo (`gd1-*.js`, `check-*.js`, `QUALITY-AUDIT-*.md`) vào một thư mục riêng
+- [ ] Xóa các nhánh `thu/...` đã gộp vào `main`
+- [ ] Nhắc giáo viên sao lưu dữ liệu ra file mỗi tháng
+- [ ] Kiểm thử tự động cho những phần hay dùng nhất: thêm học sinh, Kho câu hỏi, sao lưu và khôi phục
+
+## Giai đoạn 2: Ôn tập và Kiểm tra (bản nâng cấp, thí điểm lớp 4)
+
+Làm ở repo `hoc-ma-vui-nang-cap`, nhánh `codex/on-tap-kiem-tra`. Kế hoạch chi tiết: `plans/on-tap-kiem-tra.md`.
+
+- [x] Làm bài hai lượt, giới hạn số lần làm, in A4 (25/10/2026)
+- [x] Thẻ Ôn tập và Kiểm tra trên trang chủ
+- [x] Phát hành bài làm thành file HTML riêng cho học sinh, có mã QR
+- [x] AI đọc đề Word, PDF: giữ đúng thứ tự câu, lấy hình từ đề gốc, báo câu thiếu (30 và 31/10/2026)
+- [x] Ôn tập theo kho PPCT: chọn lớp, môn, bài hoặc mạch kiến thức; bài theo ma trận Phần I trắc nghiệm, Phần II tự luận, Mức 1, 2, 3 (19/11/2026)
+- [x] Trả bài: kết quả từng câu, cách làm đúng, bài giải mẫu, thầy cô chấm và nhận xét tự luận (19/11/2026)
+- [ ] Quyền quản trị bằng tài khoản Google: mới kiểm thử mô phỏng, chưa chạy trên dịch vụ thật
+- [ ] Thầy dùng thử với một lớp 4 thật, ghi lại lỗi
+- [ ] Đọc đề scan (ảnh chụp, PDF quét): thầy duyệt lại, không để máy đoán đáp án
+- [ ] Đưa câu hỏi ôn tập vào từng trò chơi đang có mà không làm hỏng trò chơi
+- [ ] Học sinh làm bài khi mất mạng, có mạng lại thì gửi bài lên, không bị trùng
+- [ ] Nghiệm thu, rồi mới gộp sang bản cả trường dùng
+
+## Giai đoạn 3: Mở rộng
+
+- [ ] Kho học liệu số
+- [ ] Ô Sinh hoạt chuyên môn trên trang chủ mở sang app sinh hoạt chuyên môn (chỉ là đường dẫn, app đó làm riêng)
+- [ ] Đăng nhập chung với app sinh hoạt chuyên môn
+- [ ] Thêm bộ câu hỏi mẫu cho các khối, các môn
+- [ ] Nối với hệ thống quản lí học tập của trường khi trường cung cấp tài liệu và môi trường thử
+
+## Việc cần thầy chốt
+
+- `SPEC.md` ghi bản web không có AI, nhưng từ bản 2.10 bản web đã có Trợ lý AI dùng khóa tự dán. Sửa `SPEC.md` theo thực tế hay tắt AI trên web?
+- `SPEC.md` ghi không sửa thẳng vào `main`, nhưng các bản 2.44 đến 2.71 đều lên thẳng `main`. Giữ cách làm hiện nay hay quay về sửa trên nhánh, thử bản Preview rồi mới gộp?
+- Phần Ôn tập và Kiểm tra gộp vào bản cả trường dùng khi nào? Sau đó còn giữ hai repo riêng hay hợp nhất thành một?
