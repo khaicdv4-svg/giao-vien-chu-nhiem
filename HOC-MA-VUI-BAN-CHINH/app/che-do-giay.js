@@ -400,6 +400,71 @@
     }).catch(function () { toast('Chưa tải được bộ tạo mã thẻ. Kiểm tra mạng rồi thử lại.'); });
   }
 
+  /* 2.64: xuất thẻ ra file PDF (A4) để lưu, gửi hoặc mang đi in. Vẽ từng trang lên canvas (8 điểm ảnh/mm ≈ 200 dpi) rồi ghép thành PDF, không cần thư viện ngoài. */
+  function drawCard(c, st, x0, y0, sz, k) {
+    var d = dict(), code = d && d.codeList[st.no - 1]; if (!code) return;
+    var X = function (mm) { return (x0 + mm) * k; }, Y = function (mm) { return (y0 + mm) * k; };
+    c.save(); c.strokeStyle = '#9ca3af'; c.lineWidth = 0.4 * k; c.setLineDash([1.6 * k, 1.2 * k]); c.strokeRect(X(0), Y(0), sz * k, sz * k); c.restore();
+    var m = sz * 0.58, mx = sz * 0.21, my = sz * 0.21, cell = m / 6;
+    c.fillStyle = '#000'; c.fillRect(X(mx), Y(my), m * k, m * k); c.fillStyle = '#fff';
+    for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 4; xx++) if (code[yy * 4 + xx] === '1') c.fillRect(Math.floor(X(mx + (xx + 1) * cell)), Math.floor(Y(my + (yy + 1) * cell)), Math.ceil(cell * k) + 1, Math.ceil(cell * k) + 1);
+    c.fillStyle = '#000'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var fs = sz * 0.09, mid = sz / 2;
+    c.font = '700 ' + (fs * k) + 'px Arial, Helvetica, sans-serif';
+    [['A', mid, sz * 0.04 + fs / 2, 0], ['C', mid, sz - sz * 0.04 - fs / 2, Math.PI], ['B', sz - sz * 0.025 - fs / 2, mid, Math.PI / 2], ['D', sz * 0.025 + fs / 2, mid, -Math.PI / 2]].forEach(function (t) {
+      c.save(); c.translate(X(t[1]), Y(t[2])); c.rotate(t[3]); c.fillText(t[0], 0, 0); c.restore();
+    });
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.font = '700 ' + (sz * 0.07 * k) + 'px Arial, Helvetica, sans-serif'; c.fillText(String(st.no), X(sz * 0.04), Y(sz * 0.03));
+    c.fillStyle = '#444'; c.textAlign = 'right'; c.font = (sz * 0.032 * k) + 'px Arial, Helvetica, sans-serif'; c.fillText(className(), X(sz * 0.96), Y(sz * 0.04), sz * 0.2 * k);
+    c.fillStyle = '#000'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    var nfs = sz * 0.03, lh = nfs * 1.15, maxW = sz * 0.16 * k, lines = [], cur = '';
+    c.font = (nfs * k) + 'px Arial, Helvetica, sans-serif';
+    String(st.name || '').split(/\s+/).forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); lines = lines.slice(-3);
+    lines.forEach(function (ln, i) { c.fillText(ln, X(sz * 0.04), Y(sz - sz * 0.035 - (lines.length - 1 - i) * lh), maxW); });
+  }
+  function jpegBytes(cv) { var b = atob(cv.toDataURL('image/jpeg', 0.9).split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function buildPdf(imgs, W, H) {
+    var parts = [], off = 0, xref = [], enc = function (t) { return new TextEncoder().encode(t); };
+    var add = function (x) { var u = typeof x === 'string' ? enc(x) : x; parts.push(u); off += u.length; };
+    var obj = function (n, body) { xref[n] = off; add(n + ' 0 obj\n'); body.forEach(add); add('\nendobj\n'); };
+    add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    var n = imgs.length, kids = [];
+    for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+    obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+    obj(2, ['<< /Type /Pages /Count ' + n + ' /Kids [' + kids.join(' ') + '] >>']);
+    imgs.forEach(function (im, i) {
+      var p = 3 + i * 3, cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q';
+      obj(p, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (p + 1) + ' 0 R >> >> /Contents ' + (p + 2) + ' 0 R >>']);
+      obj(p + 1, ['<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.data.length + ' >>\nstream\n', im.data, '\nendstream']);
+      obj(p + 2, ['<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream']);
+    });
+    var total = 3 + n * 3, xo = off, x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (var j = 1; j < total; j++) x += String(xref[j]).padStart(10, '0') + ' 00000 n \n';
+    add(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xo + '\n%%EOF');
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function pdfCards(list) {
+    if (!list.length) return;
+    toast('Đang tạo file PDF thẻ…');
+    loadLib().then(function () {
+      var per = Number(cfg.perPage) || 2, size = per === 1 ? 180 : per === 2 ? 128 : 92, gap = per === 1 ? 0 : 8, cols = per === 4 ? 2 : 1, k = 8;
+      var cv = doc.createElement('canvas'); cv.width = 210 * k; cv.height = 297 * k;
+      var c = cv.getContext('2d'), imgs = [];
+      var left = (210 - (cols * size + (cols - 1) * gap)) / 2;
+      for (var i = 0; i < list.length; i += per) {
+        c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+        list.slice(i, i + per).forEach(function (st, j) { drawCard(c, st, left + (j % cols) * (size + gap), 8 + Math.floor(j / cols) * (size + gap), size, k); });
+        imgs.push({ w: cv.width, h: cv.height, data: jpegBytes(cv) });
+      }
+      var blob = buildPdf(imgs, 595.28, 841.89), a = doc.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'The-Che-do-giay-' + className().replace(/[^\wÀ-ỹ.-]+/g, '-') + '.pdf';
+      doc.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      toast('Đã tải file PDF ' + list.length + ' thẻ. In khổ A4, tỉ lệ 100%.');
+    }).catch(function () { toast('Chưa tải được bộ tạo mã thẻ. Kiểm tra mạng rồi thử lại.'); });
+  }
+
   /* ---------- Chơi ---------- */
   function collect() {
     var v = function (id) { var e = doc.getElementById(id); return e ? e.value : null; };
@@ -590,7 +655,7 @@
       + '<section class="cdg-box"><h3>1 · Thẻ của lớp</h3><p>' + esc(className()) + ' · <b>' + r.length + '</b> học sinh · số thẻ gắn cố định với từng bạn (bạn mới nhận số kế tiếp, thẻ đã in vẫn dùng được).</p>'
       + (r.length ? '<div class="cdg-mini">' + miniCards + (r.length > 60 ? '<span>…</span>' : '') + '</div>' : '<p class="cdg-warn">Lớp chưa có danh sách học sinh. Vào mục Lớp học để nhập danh sách.</p>')
       + '<div class="cdg-form" style="margin-top:12px"><label>Số thẻ mỗi trang A4<select id="cdgPer">' + opt(1, cfg.perPage, '1 thẻ (to nhất, quét xa)') + opt(2, cfg.perPage, '2 thẻ (khuyên dùng)') + opt(4, cfg.perPage, '4 thẻ (tiết kiệm giấy, quét gần)') + '</select></label></div>'
-      + '<div class="cdg-row"><button class="btn color" data-cdg="print"' + (r.length ? '' : ' disabled') + '>🖨 In thẻ cả lớp</button></div><p class="cdg-msg">Khi in: chọn khổ A4, tỉ lệ 100% (không “thu nhỏ cho vừa”). Cắt theo đường nét đứt.</p></section>'
+      + '<div class="cdg-row"><button class="btn color" data-cdg="print"' + (r.length ? '' : ' disabled') + '>🖨 In thẻ cả lớp</button><button class="btn" data-cdg="pdf"' + (r.length ? '' : ' disabled') + '>📄 Xuất PDF thẻ</button></div><p class="cdg-msg">Khi in: chọn khổ A4, tỉ lệ 100% (không “thu nhỏ cho vừa”). Cắt theo đường nét đứt.</p></section>'
       + '<section class="cdg-box"><h3>2 · Câu hỏi</h3><p>' + (src.list.length ? 'Bộ câu hỏi: <b>' + esc(src.name) + '</b> · <b>' + src.list.length + '</b> câu trắc nghiệm dùng được (2–4 phương án, câu Đúng/Sai dùng A–B).' : '<span class="cdg-warn">Chưa có câu trắc nghiệm A–B–C–D. Chọn một bộ trong Kho câu hỏi.</span>') + '</p><div class="cdg-row"><button class="btn soft" data-cdg="kho">📚 Chọn bộ câu hỏi khác</button></div></section>'
       + '<section class="cdg-box" id="cdgSetup"><h3>3 · Luật chơi</h3><div id="cdgRules"></div><div class="cdg-form" style="margin-top:12px">'
       + '<label>Số câu<select id="cdgCount">' + opt('5', cfg.count, '5 câu') + opt('10', cfg.count, '10 câu') + opt('15', cfg.count, '15 câu') + opt('20', cfg.count, '20 câu') + opt('all', cfg.count, 'Tất cả') + '</select></label>'
@@ -795,6 +860,7 @@
     if (act === 'start') begin();
     else if (act === 'back') back();
     else if (act === 'print') { collect(); printCards(roster()); }
+    else if (act === 'pdf') { collect(); pdfCards(roster()); }
     else if (act === 'cam') { if (stream) { stopCam(); paintCam(); } else { collect(); startCam(); } }
     else if (act === 'src') { collect(); var v2 = b.dataset.v === 'pc' ? 'pc' : 'phone'; if (cfg.src !== v2) { cfg.src = v2; write(SKEY, cfg); if (v2 === 'phone') stopCam(); testHits = {}; render(true); } }
     else if (act === 'qr') bigQr();
