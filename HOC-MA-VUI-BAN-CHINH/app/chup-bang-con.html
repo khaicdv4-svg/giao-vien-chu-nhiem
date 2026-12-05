@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Chụp bảng con · HỌC MÀ VUI</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b1a12;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{display:flex;flex-direction:column;min-height:100dvh}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(135deg,#166534,#14532d)}
+header .t{font-weight:900;font-size:16px;line-height:1.1}header .t small{display:block;font-weight:600;font-size:12px;color:#bbf7d0}
+.dot{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:#ffffff1a;border-radius:999px;padding:6px 10px}.dot i{width:10px;height:10px;border-radius:50%;background:#f59e0b}
+.dot.on i{background:#22c55e}.dot.off i{background:#ef4444}
+.bar{padding:12px 14px;background:#12261a}.bar .n{font-size:13px;color:#86efac;font-weight:800}.bar .q{font-weight:800;font-size:18px;line-height:1.3;margin-top:4px}
+main{flex:1;padding:16px 14px;display:grid;gap:14px;align-content:start}
+.shoot{display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px;border:0;border-radius:22px;background:#22c55e;color:#052e16;font:inherit;font-size:24px;font-weight:900;box-shadow:0 10px 30px #22c55e44;cursor:pointer}
+.shoot.dis{background:#334155;color:#94a3b8;box-shadow:none}
+.tip{color:#cbd5e1;font-size:14px;line-height:1.45;margin:0}
+.list{display:grid;gap:8px}.item{display:flex;gap:10px;align-items:center;background:#12261a;border-radius:14px;padding:8px}.item img{width:64px;height:48px;object-fit:cover;border-radius:8px}.item span{font-weight:700;font-size:14px}
+.item.err span{color:#fca5a5}.item.ok span{color:#86efac}
+.join{padding:24px;display:grid;gap:14px}.join input{font:inherit;font-size:28px;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:12px;border-radius:14px;border:0}.join button{min-height:52px;border:0;border-radius:14px;background:#22c55e;font:inherit;font-weight:900;font-size:18px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header><div class="t">🧑‍🏫 Chụp bảng con<small id="room">HỌC MÀ VUI</small></div><div class="dot" id="dot"><i></i><span>Đang kết nối…</span></div></header>
+  <div class="bar"><div class="n" id="no">Đang chờ máy tính…</div><div class="q" id="q"></div></div>
+  <main>
+    <label class="shoot dis" id="shoot">📸 Chụp lớp<input type="file" id="file" accept="image/*" capture="environment" hidden></label>
+    <p class="tip">Đứng phía trước lớp, chụp sao cho thấy rõ <b>số thẻ</b> và <b>chữ</b> trên bảng con. Lớp đông thì chụp 2–3 tấm, mỗi tấm một nhóm bàn. Ảnh được gửi lên máy chiếu để AI đọc, không lưu trên điện thoại này.</p>
+    <div class="list" id="list"></div>
+  </main>
+</div>
+<script src="./rt-che-do-giay.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var code = HMVRT.cleanCode((location.hash || '').replace(/^#/, '') || new URLSearchParams(location.search).get('s'));
+  var rt = null, state = null, lastState = 0, shots = {}, CHUNK = 60000;
+  if (code.length < 6) {
+    $('app').innerHTML = '<div class="join"><h2>Nhập mã phòng</h2><p class="tip">Mã 6 ký tự hiện trên màn hình máy chiếu, dưới mã QR.</p><input id="code" maxlength="6" autocomplete="off"><button id="go">Kết nối</button></div>';
+    $('go').onclick = function () { var c = HMVRT.cleanCode($('code').value); if (c.length < 6) return; location.hash = c; location.reload(); };
+    return;
+  }
+  $('room').textContent = 'Phòng ' + code;
+  function onStatus() { paint(); if (rt && rt.status() === 'online') rt.send('hello', {}); }
+  function onMsg(ev, p) {
+    if (ev === 'state') { state = p; lastState = Date.now(); paint(); }
+    else if (ev === 'img-ok' || ev === 'img-fail') { var s = shots[p.id]; if (s) { s.state = ev === 'img-ok' ? 'ok' : 'err'; s.msg = p.msg || ''; s.n = p.n; paintList(); } }
+  }
+  function ready() { return rt && rt.status() === 'online' && state && Date.now() - lastState < 10000 && state.phase === 'answer'; }
+  function paint() {
+    var d = $('dot'), s = rt ? rt.status() : 'connecting', pc = state && Date.now() - lastState < 10000;
+    d.className = 'dot ' + (s === 'online' && pc ? 'on' : s === 'online' ? '' : 'off');
+    d.querySelector('span').textContent = s === 'online' && pc ? 'Đã nối máy chiếu' : s === 'online' ? 'Chờ máy chiếu…' : 'Mất mạng…';
+    if (pc && state.phase === 'answer') { $('no').textContent = 'Câu ' + (state.q + 1) + '/' + state.n; $('q').textContent = state.text || ''; }
+    else if (pc && state.phase === 'end') { $('no').textContent = 'Đã kết thúc'; $('q').textContent = 'Xem kết quả trên máy chiếu.'; }
+    else { $('no').textContent = 'Đang chờ máy tính…'; $('q').textContent = 'Mở trò Bảng con thông minh trên máy chiếu và bấm Bắt đầu.'; }
+    $('shoot').classList.toggle('dis', !ready());
+  }
+  function paintList() {
+    $('list').innerHTML = Object.keys(shots).sort().reverse().map(function (k) {
+      var s = shots[k], t = s.state === 'send' ? '⏳ Đang gửi ảnh… ' + s.pct + '%' : s.state === 'sent' ? '⏳ AI đang đọc…' : s.state === 'ok' ? '✓ Câu ' + (s.q + 1) + ': AI đọc được ' + s.n + ' bảng' : '⚠ ' + (s.msg || 'Chưa gửi được, chụp lại nhé');
+      return '<div class="item ' + (s.state === 'ok' ? 'ok' : s.state === 'err' ? 'err' : '') + '"><img src="' + s.thumb + '" alt=""><span>' + t + '</span></div>';
+    }).join('');
+  }
+  function shrink(img, max, q) {
+    var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q);
+  }
+  function send(data, thumb) {
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), parts = [], body = data.split(',')[1];
+    for (var i = 0; i < body.length; i += CHUNK) parts.push(body.slice(i, i + CHUNK));
+    shots[id] = { state: 'send', pct: 0, thumb: thumb, q: state.q }; paintList();
+    rt.send('img-begin', { id: id, n: parts.length, q: state.q });
+    var i2 = 0;
+    (function next() {
+      if (!rt || rt.status() !== 'online') { shots[id].state = 'err'; shots[id].msg = 'Mất mạng khi gửi, chụp lại nhé'; paintList(); return; }
+      rt.send('img-part', { id: id, i: i2, d: parts[i2] });
+      i2++; shots[id].pct = Math.round(i2 / parts.length * 100); paintList();
+      if (i2 < parts.length) setTimeout(next, 120); else { shots[id].state = 'sent'; paintList(); }
+    })();
+  }
+  $('file').addEventListener('click', function (e) { if (!ready()) { e.preventDefault(); alert('Máy chiếu chưa ở câu hỏi đang làm. Hãy bấm Bắt đầu trên máy chiếu trước.'); } });
+  $('file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !ready()) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () { URL.revokeObjectURL(url); try { send(shrink(im, 1600, 0.8), shrink(im, 160, 0.6)); } catch (er) { alert('Không xử lý được ảnh, chụp lại nhé.'); } };
+    im.onerror = function () { URL.revokeObjectURL(url); alert('Không đọc được ảnh.'); };
+    im.src = url;
+  });
+  rt = HMVRT.join(code, 'phone', onMsg, onStatus);
+  setInterval(function () { paint(); if (rt && rt.status() === 'online') rt.send('ping', {}); }, 4000);
+  paint();
+})();
+</script>
+</body>
+</html>

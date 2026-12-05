@@ -98,9 +98,9 @@
         return Array.isArray(arr) ? arr : [];
       });
   }
-  function addPhoto(dataUrl) {
-    if (!S || S.phase !== 'answer') return;
-    var qi = S.q, q = S.questions[qi], ph = { url: dataUrl, state: 'wait', n: 0 };
+  function addPhoto(dataUrl, cb, from) {
+    if (!S || S.phase !== 'answer') { if (cb) cb(false, 0, 'Máy chiếu không còn ở câu hỏi này'); return; }
+    var qi = S.q, q = S.questions[qi], ph = { url: dataUrl, state: 'wait', n: 0, from: from || '' };
     S.photos[qi] = S.photos[qi] || []; S.photos[qi].push(ph); busy++; paint();
     askAi(dataUrl, q).then(function (arr) {
       var res = S.res[qi] = S.res[qi] || {}, n = 0;
@@ -112,10 +112,79 @@
         if (abcd()) { var L = rd.toUpperCase().replace(/[^A-D]/g, ''); if (L.length === 1) rd = L; ok = rd === LET[q.correct]; }
         res[no] = { read: rd, ok: ok, sure: x.sure !== false, by: 'ai' }; n++;
       });
-      ph.state = 'done'; ph.n = n;
+      ph.state = 'done'; ph.n = n; if (cb) cb(true, n);
     }).catch(function (e) {
-      ph.state = 'err'; ph.err = /KEY|NO_KEY|configured/i.test(String(e && (e.code || e.message))) ? 'Chưa có khóa Gemini (vào Cài đặt AI)' : String(e && e.message || 'Lỗi AI').slice(0, 120);
+      ph.state = 'err'; ph.err = /KEY|NO_KEY|configured/i.test(String(e && (e.code || e.message))) ? 'Chưa có khóa Gemini (vào Cài đặt AI)' : String(e && e.message || 'Lỗi AI').slice(0, 120); if (cb) cb(false, 0, ph.err);
     }).then(function () { busy--; if (S && S.q === qi) paint(); });
+  }
+
+  /* ---------- 2.66 · Điện thoại chụp, gửi ảnh về máy chiếu qua mã QR ----------
+   * Dùng chung kênh Supabase Realtime của Chế độ giấy (rt-che-do-giay.js), phòng có mã ngẫu nhiên riêng.
+   * Ảnh (đã thu nhỏ ~1600px) được chia thành nhiều phần nhỏ để gửi; máy chiếu ghép lại rồi cho AI đọc. Không lưu ảnh. */
+  var link = null, linkCode = '', stateTimer = 0, phoneSeen = 0, inbox = {}, qrReady = null;
+  function loadScript(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise(function (ok, bad) { var e = doc.createElement('script'); e.src = src; e.async = true; e.onload = function () { test() ? ok() : bad(new Error('load')); }; e.onerror = function () { bad(new Error('load')); }; doc.head.appendChild(e); });
+  }
+  function loadQr() { if (!qrReady) qrReady = loadScript('./qr-che-do-giay.js', function () { return typeof win.qrcode === 'function'; }).catch(function (e) { qrReady = null; throw e; }); return qrReady; }
+  function phoneUrl() {
+    var pub = location.protocol === 'https:' && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+    var base = pub ? location.href.replace(/[#?].*$/, '').replace(/[^\/]*$/, '') : 'https://giao-vien-chu-nhiem.vercel.app/';
+    return base + 'chup-bang-con.html#' + linkCode;
+  }
+  function phoneOn() { return Date.now() - phoneSeen < 12000; }
+  function pushState() {
+    if (!link || !S) return;
+    var q = S.questions[S.q];
+    link.send('state', { phase: S.phase, q: S.q, n: S.questions.length, text: S.phase === 'answer' && q ? (q.text + (S.mode === 'abcd' && q.options ? '  ' + q.options.map(function (o, i) { return LET[i] + '. ' + o; }).join('  ') : '')).slice(0, 400) : '' });
+  }
+  function ensureLink() {
+    if (link) return Promise.resolve(link);
+    return loadScript('./rt-che-do-giay.js', function () { return !!win.HMVRT; }).then(function () {
+      if (link) return link;
+      try { linkCode = sessionStorage.getItem('hmv_bc_room') || ''; } catch (e) {}
+      if (!/^[A-Z0-9]{6}$/.test(linkCode)) { linkCode = win.HMVRT.newCode(); try { sessionStorage.setItem('hmv_bc_room', linkCode); } catch (e) {} }
+      link = win.HMVRT.join(linkCode, 'pc', onPhone, function () { paintLink(); if (link && link.status() === 'online') pushState(); });
+      clearInterval(stateTimer); stateTimer = setInterval(function () { if (game().type !== TYPE || !S) { closeLink(); return; } pushState(); paintLink(); }, 3000);
+      paintLink(); return link;
+    });
+  }
+  function closeLink() { clearInterval(stateTimer); stateTimer = 0; if (link) { try { link.close(); } catch (e) {} } link = null; phoneSeen = 0; inbox = {}; }
+  function onPhone(ev, p) {
+    if (ev === 'hello' || ev === 'ping') { var was = phoneOn(); phoneSeen = Date.now(); if (ev === 'hello') pushState(); if (!was) paintLink(); return; }
+    if (ev === 'img-begin') { phoneSeen = Date.now(); inbox[p.id] = { n: Number(p.n) || 0, q: p.q, parts: [], got: 0, t: Date.now() }; setTimeout(function () { var b = inbox[p.id]; if (b && b.got < b.n) { delete inbox[p.id]; link && link.send('img-fail', { id: p.id, msg: 'Ảnh gửi chưa đủ, chụp lại nhé' }); } }, 30000); return; }
+    if (ev === 'img-part') {
+      var b = inbox[p.id]; if (!b || b.parts[p.i] != null) return;
+      b.parts[p.i] = String(p.d || ''); b.got++;
+      if (b.got === b.n) {
+        delete inbox[p.id];
+        if (!S || S.phase !== 'answer' || S.q !== b.q) { link.send('img-fail', { id: p.id, msg: 'Máy chiếu đã sang câu khác' }); return; }
+        addPhoto('data:image/jpeg;base64,' + b.parts.join(''), function (ok, n, msg) { if (link) link.send(ok ? 'img-ok' : 'img-fail', { id: p.id, n: n, msg: msg || '' }); }, 'phone');
+      }
+    }
+  }
+  function paintLink() {
+    var on = phoneOn(), st = link ? link.status() : 'connecting';
+    doc.querySelectorAll('[data-bc-link]').forEach(function (el) {
+      el.className = 'bc-linkst' + (on ? ' on' : st === 'error' || st === 'offline' ? ' err' : '');
+      el.textContent = on ? '📱 Điện thoại đã kết nối' : st === 'online' ? 'Chờ điện thoại quét mã…' : st === 'error' ? 'Lỗi kết nối máy chủ' : st === 'offline' ? 'Mất mạng – đang thử lại…' : 'Đang mở phòng…';
+    });
+    doc.querySelectorAll('[data-bc-code]').forEach(function (el) { el.textContent = linkCode; });
+    doc.querySelectorAll('[data-bc-qr]').forEach(function (el) {
+      if (!linkCode || el.dataset.code === linkCode) return;
+      loadQr().then(function () { var q = win.qrcode(0, 'M'); q.addData(phoneUrl()); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); el.dataset.code = linkCode; }).catch(function () { el.textContent = 'Chưa tạo được mã QR (kiểm tra mạng).'; });
+    });
+  }
+  function bigQr() {
+    loadQr().then(function () {
+      var o = doc.getElementById('bcQrBig'); if (o) { o.remove(); return; }
+      var q = win.qrcode(0, 'M'); q.addData(phoneUrl()); q.make();
+      o = doc.createElement('div'); o.id = 'bcQrBig';
+      o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172acc;display:grid;place-items:center;padding:20px';
+      o.innerHTML = '<div style="background:#fff;color:#1e1b4b;border-radius:24px;padding:24px;text-align:center;max-width:520px;width:100%"><h3 style="margin:0 0 10px">📱 Quét mã bằng camera điện thoại</h3><div style="width:min(70vh,420px);margin:0 auto">' + q.createSvgTag({ cellSize: 10, margin: 2, scalable: true }) + '</div><p>Mã phòng <b style="font-size:24px;letter-spacing:.15em">' + linkCode + '</b></p><p data-bc-link></p><button class="btn color" type="button">Đóng</button></div>';
+      o.onclick = function (e) { if (e.target === o || e.target.closest('button')) o.remove(); };
+      doc.body.appendChild(o); paintLink();
+    });
   }
 
   /* ---------- Camera máy tính ---------- */
@@ -151,6 +220,8 @@
       + '.bc-st{display:flex;gap:6px;align-items:center;border:2px solid #e2e8f0;border-radius:12px;padding:6px 8px;background:#f8fafc;cursor:pointer;text-align:left;font:inherit;color:#334155;min-height:52px}'
       + '.bc-st i{font-style:normal;font-weight:800;background:#e2e8f0;border-radius:7px;padding:0 6px;font-size:13px}.bc-st .nm{font-weight:700;font-size:14px;line-height:1.15}.bc-st .rd{display:block;font-size:13px;font-weight:600;color:#475569}'
       + '.bc-st.ok{background:#dcfce7;border-color:#22c55e}.bc-st.ok i{background:#16a34a;color:#fff}.bc-st.bad{background:#fee2e2;border-color:#f87171}.bc-st.bad i{background:#dc2626;color:#fff}.bc-st.unsure{outline:3px dashed #f59e0b;outline-offset:-3px}'
+      + '.bc-phone{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}.bc-phone .qr{width:120px;cursor:pointer}.bc-phone .qr svg{width:100%;height:auto;display:block}.bc-phone p{margin:4px 0}'
+      + '.bc-linkst{font-weight:800;color:#b45309}.bc-linkst.on{color:#15803d}.bc-linkst.err{color:#b91c1c}'
       + '.bc-sum{display:flex;gap:14px;flex-wrap:wrap;font-weight:800;margin-bottom:10px}.bc-sum b{font-size:24px}.bc-tip{color:#64748b;font-size:14px;margin:6px 0 0}'
       + '.bc-form label{display:block;font-weight:700;margin:10px 0 4px}.bc-form textarea{width:100%;min-height:120px;border:2px solid #ddd6fe;border-radius:12px;padding:10px;font:inherit;box-sizing:border-box}'
       + '.bc-end table{border-collapse:collapse;width:100%}.bc-end td,.bc-end th{border:1px solid #e2e8f0;padding:6px 8px;text-align:center}.bc-end td:nth-child(2){text-align:left}'
@@ -182,12 +253,13 @@
       + '<label class="btn soft" style="cursor:pointer">🖼 Chọn ảnh<input type="file" id="bcFile" accept="image/*" capture="environment" multiple hidden></label>'
       + '<button class="btn soft" data-bc="show" id="bcShowBtn">👁 Hiện đáp án</button><button class="btn color" data-bc="next" id="bcNext">Câu tiếp theo ▶</button></div>'
       + '<div class="bc-cam" id="bcCam" style="display:none"><video id="bcVideo" autoplay playsinline muted></video><div id="bcFlash"></div></div><div class="bc-shots" id="bcShots"></div></div></section>'
-      + '<aside><div class="bc-box"><div class="bc-sum" id="bcSum"></div><div class="bc-grid" id="bcGrid"></div><p class="bc-tip">Bấm vào tên để đổi: đúng → sai → chưa có. Viền cam: AI chưa chắc, nên xem lại.</p></div></aside></div></div>';
+      + '<aside><div class="bc-box bc-phone"><div class="qr" data-bc-qr title="Bấm để phóng to" data-bc="qr"></div><div><b>📱 Chụp bằng điện thoại</b><p data-bc-link></p><p class="bc-tip">Quét mã, chụp lớp trên điện thoại, ảnh tự gửi về đây. Mã phòng <b data-bc-code></b></p><button class="btn soft" data-bc="qr">⛶ Mã QR lớn</button></div></div>'
+      + '<div class="bc-box"><div class="bc-sum" id="bcSum"></div><div class="bc-grid" id="bcGrid"></div><p class="bc-tip">Bấm vào tên để đổi: đúng → sai → chưa có. Viền cam: AI chưa chắc, nên xem lại.</p></div></aside></div></div>';
   }
   function paint() {
     var g = games(); if (!g || !S) return;
     if (S.phase === 'end') { g.innerHTML = endHtml(); return; }
-    if (!doc.getElementById('bcQ')) g.innerHTML = playHtml();
+    if (!doc.getElementById('bcQ')) { g.innerHTML = playHtml(); setTimeout(paintLink, 0); }
     var q = S.questions[S.q], res = S.res[S.q] || {}, shots = S.photos[S.q] || [];
     doc.getElementById('bcNo').textContent = 'Câu ' + (S.q + 1) + '/' + S.questions.length;
     doc.getElementById('bcBusy').textContent = busy ? '⏳ AI đang đọc ' + busy + ' ảnh…' : '';
@@ -201,7 +273,7 @@
     cam.style.display = stream ? '' : 'none'; doc.getElementById('bcSnap').style.display = stream ? '' : 'none';
     doc.getElementById('bcCamBtn').textContent = stream ? '✖ Tắt camera' : '📷 Mở camera';
     if (stream && v.srcObject !== stream) v.srcObject = stream;
-    doc.getElementById('bcShots').innerHTML = shots.map(function (p, i) { return '<div class="bc-shot ' + p.state + '"><img src="' + p.url + '" alt="Ảnh ' + (i + 1) + '"><span>' + (p.state === 'wait' ? '⏳ Đang đọc…' : p.state === 'err' ? '⚠ ' + esc(p.err) : '✓ Đọc được ' + p.n + ' bảng') + '</span></div>'; }).join('');
+    doc.getElementById('bcShots').innerHTML = shots.map(function (p, i) { return '<div class="bc-shot ' + p.state + '"><img src="' + p.url + '" alt="Ảnh ' + (i + 1) + '"><span>' + (p.state === 'wait' ? '⏳ Đang đọc…' : p.state === 'err' ? '⚠ ' + esc(p.err) : (p.from === 'phone' ? '📱 ' : '') + '✓ Đọc được ' + p.n + ' bảng') + '</span></div>'; }).join('');
     var ok = 0, bad = 0;
     doc.getElementById('bcGrid').innerHTML = S.roster.map(function (s) {
       var x = res[s.no]; if (x) { if (x.ok) ok++; else bad++; }
@@ -247,14 +319,15 @@
     S = { mode: cfg.mode, questions: src.list.slice(0, n), sourceName: src.name, roster: r, q: 0, phase: 'answer', res: {}, photos: {}, show: false };
     win.classroomGame = { type: TYPE, started: true };
     var g = games(); if (g) g.innerHTML = playHtml(); paint();
+    ensureLink().then(function () { pushState(); paintLink(); }).catch(function () { doc.querySelectorAll('[data-bc-link]').forEach(function (el) { el.textContent = 'Chưa tải được bộ kết nối (kiểm tra mạng).'; }); });
   }
   function next() {
     if (!S) return;
     if (busy && !win.confirm('AI vẫn đang đọc ảnh. Chuyển câu thì kết quả đang đọc sẽ bị bỏ. Vẫn chuyển?')) return;
     if (S.q + 1 >= S.questions.length) { finish(); return; }
-    S.q++; S.show = false; paint();
+    S.q++; S.show = false; paint(); pushState();
   }
-  function finish() { if (!S) return; stopCam(); S.phase = 'end'; paint(); }
+  function finish() { if (!S) return; stopCam(); S.phase = 'end'; paint(); pushState(); setTimeout(closeLink, 4000); }
   function toggle(no) {
     var res = S.res[S.q] = S.res[S.q] || {}, x = res[no];
     if (!x) res[no] = { read: '', ok: true, sure: true, by: 'gv' };
@@ -282,7 +355,8 @@
     else if (act === 'next') next();
     else if (act === 'finish') { if (win.confirm('Kết thúc và xem kết quả?')) finish(); }
     else if (act === 'csv') exportCsv();
-    else if (act === 'again') { S = null; win.classroomGame = { type: TYPE, started: false }; render(); }
+    else if (act === 'qr') bigQr();
+    else if (act === 'again') { closeLink(); S = null; win.classroomGame = { type: TYPE, started: false }; render(); }
   });
   doc.addEventListener('change', function (e) {
     if (game().type !== TYPE) return;
@@ -304,11 +378,11 @@
       win.classroomGames.splice(Math.max(0, win.classroomGames.findIndex(function (g) { return g.type === 'paper-mode'; }) + 1), 0, { type: TYPE, icon: '🧑‍🏫', title: 'Bảng con thông minh', desc: 'Học sinh viết đáp án lên bảng con, giáo viên chụp lớp, AI đọc chữ viết tay và chấm cả lớp.', tags: ['Cá nhân', 'Luyện tập', 'Củng cố'] });
   } catch (e) {}
   var baseSetup = win.gameSetup, baseRender = win.renderGames, baseStart = win.gameStart, baseBack = win.gameBack, baseOpen = win.openView;
-  win.gameSetup = function (t) { if (t === TYPE) { stopCam(); S = null; win.classroomGame = { type: TYPE, started: false }; render(); return; } if (game().type === TYPE) { stopCam(); S = null; } return baseSetup.apply(this, arguments); };
+  win.gameSetup = function (t) { if (t === TYPE) { stopCam(); closeLink(); S = null; win.classroomGame = { type: TYPE, started: false }; render(); return; } if (game().type === TYPE) { stopCam(); closeLink(); S = null; } return baseSetup.apply(this, arguments); };
   win.renderGames = function () { if (game().type === TYPE) { render(); return; } var out = baseRender.apply(this, arguments); decorate(); return out; };
   win.gameStart = function () { if (game().type === TYPE) { if (!S) begin(); return; } return baseStart.apply(this, arguments); };
-  if (typeof baseBack === 'function') win.gameBack = function () { if (game().type === TYPE) { stopCam(); S = null; } return baseBack.apply(this, arguments); };
-  if (typeof baseOpen === 'function') win.openView = function (id) { if (id !== 'games' && game().type === TYPE) { stopCam(); S = null; win.classroomGame = { type: null, started: false }; } var out = baseOpen.apply(this, arguments); if (id === 'games') setTimeout(decorate, 0); return out; };
+  if (typeof baseBack === 'function') win.gameBack = function () { if (game().type === TYPE) { stopCam(); closeLink(); S = null; } return baseBack.apply(this, arguments); };
+  if (typeof baseOpen === 'function') win.openView = function (id) { if (id !== 'games' && game().type === TYPE) { stopCam(); closeLink(); S = null; win.classroomGame = { type: null, started: false }; } var out = baseOpen.apply(this, arguments); if (id === 'games') setTimeout(decorate, 0); return out; };
   function decorate() {
     var g = games(); if (!g) return;
     Array.prototype.forEach.call(g.querySelectorAll('.game-library-card'), function (card) {
