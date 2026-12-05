@@ -2,7 +2,7 @@
 // Thiết bị được GIẢ LẬP bằng chuỗi nhận dạng trình duyệt (iPhone Safari, iPad, Zalo, Facebook, Chrome iPhone, Android, Samsung, máy tính).
 // Không có iPhone / Android thật: không kiểm được hộp "Thêm vào MH chính" thật của Safari hay việc Zalo cho mở Safari.
 // Mã QR được giải bằng bộ giải mã độc lập giai-ma-qr.py (đọc định dạng, bỏ mặt nạ, kiểm Reed-Solomon).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
 const S = path.join(__dirname, '..'), APP = path.join(S, process.env.HMV_DIR || 'main31', 'app');
 const PORT = 8793, HOST = 'hocmavui.localhost', WEB = 'http://' + HOST + ':' + PORT + '/', LOCAL = 'http://127.0.0.1:8780/';
 const URL_PAGE = 'https://giao-vien-chu-nhiem.vercel.app/cai-dat.html';

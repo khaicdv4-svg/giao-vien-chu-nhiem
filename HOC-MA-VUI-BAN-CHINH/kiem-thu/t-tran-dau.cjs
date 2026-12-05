@@ -1,5 +1,5 @@
 // Kiểm thử bản 2.15: Luật trận đấu chung (số câu / thời gian trận / thời gian trả lời / thời gian hiện đáp án) + bộ câu hỏi demo tự liên kết từ Kho.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const path = require('path');
+const { chromium } = require('playwright'); const path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c }); console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };
 const logs = [];

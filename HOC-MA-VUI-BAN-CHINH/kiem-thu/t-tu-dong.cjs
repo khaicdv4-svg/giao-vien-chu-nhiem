@@ -1,6 +1,6 @@
 // Kiểm thử bản 2.6: (1) Hộp quà bí mật tự chấm khi chọn đáp án; (2) Bình chọn ngón tay tự bắt đầu đếm sau khi máy đọc xong câu hỏi.
 // Giọng đọc là GIẢ (qa13/fake-speech.js), camera là camera giả của Chromium, bộ nhận diện bàn tay là GIẢ (qa11/fake-hands.mjs).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/'; const fake = fs.readFileSync(path.join(__dirname, '..', 'qa11', 'fake-hands.mjs'), 'utf8');
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };
 const logs = [];

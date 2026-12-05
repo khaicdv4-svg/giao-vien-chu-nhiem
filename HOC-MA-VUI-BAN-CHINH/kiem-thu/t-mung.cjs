@@ -109,7 +109,7 @@ const tiltStart = async page => { await play(page, 'mau-2-dung-sai', 'head-tilt'
   await browser.close();
 
   // ---------- Ngoại tuyến ----------
-  { const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } }); const pg = await ctx.newPage(); pg.on('dialog', d => d.accept().catch(() => {}));
+  { const { chromium } = require('playwright'); const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1366, height: 768 } }); const pg = await ctx.newPage(); pg.on('dialog', d => d.accept().catch(() => {}));
     await pg.goto('http://127.0.0.1:8780/', { waitUntil: 'load' }); await pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
     const sw = await pg.evaluate(async () => { const names = await caches.keys(); const c = await caches.open(names[0]); const keys = (await c.keys()).map(r => new URL(r.url).pathname); return { names, mp3: keys.includes('/assets/audio/mung-chien-thang.mp3'), js: keys.includes('/mung-chien-thang.js') }; });
     await ctx.setOffline(true); await pg.reload({ waitUntil: 'load' }); await pg.waitForFunction(() => window.hmvMung && window.questionBankSets && questionBankSets.length > 0, null, { timeout: 15000 });

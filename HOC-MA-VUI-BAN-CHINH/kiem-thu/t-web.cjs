@@ -1,7 +1,7 @@
 // Kiểm thử bản 2.8 (cập nhật 2.10): ứng dụng đặt trên web kiểu Vercel (chỉ có tệp tĩnh, KHÔNG có máy chủ AI nội bộ, tên miền không phải localhost),
 // và việc nâng cấp từ bản cũ đang chạy ở cùng địa chỉ (nhánh main ngày 2/9) lên bản mới mà không mất dữ liệu đã lưu trong trình duyệt.
 // Đây là máy chủ GIẢ LẬP trên máy thử, không phải Vercel thật.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
 const S = path.join(__dirname, '..'), NEW = path.join(S, process.env.HMV_DIR || 'main31', 'app'), OLD = process.env.HMV_OLD_DIR || '/home/claude/khaicdv4-svg/giao-vien-chu-nhiem';
 const PORT = 8790, HOST = 'hocmavui.localhost', BASE = 'http://' + HOST + ':' + PORT + '/';
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 1200) : '')); };

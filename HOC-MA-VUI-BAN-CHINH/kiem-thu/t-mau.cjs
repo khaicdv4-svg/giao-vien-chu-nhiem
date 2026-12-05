@@ -1,6 +1,6 @@
 // Kiểm thử bản 2.12: bộ chỉnh màu giao diện + đổi tên thẻ menu "Hoạt động" → "Trò chơi".
 // Đo màu thật mà trình duyệt vẽ (getComputedStyle) trên các phần khung ứng dụng; ảnh chụp lưu trong thư mục này để xem bằng mắt.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };
 const logs = [];

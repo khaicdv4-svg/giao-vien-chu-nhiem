@@ -3,6 +3,10 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## Tài liệu và dọn dẹp (05/12/2026, app không đổi)
+- Bản V1.0 cũ chuyển vào `luu-tru/ban-v1/`; gốc repo chỉ còn tài liệu và thư mục chính.
+- Thêm lệnh `npm test`, trang quyền riêng tư và giấy phép.
+
 ## 2.71 (05/12/2026)
 - Danh sách trò chơi dùng chung: trò mới tự hiện ở Trang chủ, Thư viện trò chơi và nút Chơi ngay của Kho câu hỏi.
 

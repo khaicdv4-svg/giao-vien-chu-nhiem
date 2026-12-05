@@ -27,3 +27,10 @@ HOC-MA-VUI-BAN-CHINH/app/vendor/*
 # Công cụ
 node_modules/
 .vercel/
+/node_modules
+
+# Kết quả mỗi lần chạy kiểm thử (tạo lại khi chạy npm test)
+HOC-MA-VUI-BAN-CHINH/kiem-thu/*-results.json
+HOC-MA-VUI-BAN-CHINH/kiem-thu/*-result.json
+HOC-MA-VUI-BAN-CHINH/kiem-thu/*.png
+/qr-entry-*.png
