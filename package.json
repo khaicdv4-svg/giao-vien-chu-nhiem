@@ -1,0 +1,16 @@
+{
+  "name": "hoc-ma-vui",
+  "version": "2.71.0",
+  "private": true,
+  "description": "Học mà vui – app lớp học cho giáo viên tiểu học, Trường TH Trần Văn Ơn",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "test": "node HOC-MA-VUI-BAN-CHINH/kiem-thu/chay-tat-ca.cjs",
+    "test:tat-ca": "node HOC-MA-VUI-BAN-CHINH/kiem-thu/chay-tat-ca.cjs --tat-ca"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright": "^1.63.0",
+    "pngjs": "^7.0.0"
+  }
+}

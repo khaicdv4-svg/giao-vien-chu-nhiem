@@ -28,10 +28,14 @@ Còn phải làm:
 - [x] Đưa `SPEC.md` và `ROADMAP.md` lên nhánh `main` của `giao-vien-chu-nhiem` (05/12/2026)
 - [x] Thêm `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` cho repo `giao-vien-chu-nhiem` (05/12/2026)
 - [ ] Thống nhất số phiên bản: lấy số trong `sw.js` làm chuẩn. README đã sửa thành 2.71 (05/12/2026); đầu `DOC-TRUOC.md` vẫn ghi 2.15
-- [ ] Gom các file thử nghiệm cũ ở gốc repo (`gd1-*.js`, `check-*.js`, `QUALITY-AUDIT-*.md`) vào một thư mục riêng
-- [ ] Xóa các nhánh `thu/...` đã gộp vào `main`
+- [x] Gom bản V1.0 cũ và các báo cáo QUALITY-AUDIT ở gốc repo vào `luu-tru/ban-v1/` (05/12/2026). Repo `hoc-ma-vui-nang-cap` vẫn còn `gd1-*.js`, `check-*.js` ở gốc
+- [ ] Xóa 18 nhánh đã gộp vào `main` (thầy tự xóa trên GitHub; 5 nhánh chưa gộp thì giữ lại để xem xét)
 - [ ] Nhắc giáo viên sao lưu dữ liệu ra file mỗi tháng
+- [x] Lệnh `npm test` chạy một lần hết các bài đang dùng, 8/8 đạt (05/12/2026)
+- [x] Thêm `QUYEN-RIENG-TU.md` và `LICENSE` (05/12/2026)
+- [ ] Sửa các bài kiểm thử cũ còn ghi số trò chơi, số mã QR của bản trước (ví dụ `t-the-tro-choi` chờ 11 thẻ, app đã có 13; `t-qr` chờ 14 mã, app đã có 16), rồi đưa vào `npm test`
 - [ ] Kiểm thử tự động cho những phần hay dùng nhất: thêm học sinh, Kho câu hỏi, sao lưu và khôi phục
+- [ ] Cho GitHub tự chạy `npm test` mỗi khi có yêu cầu gộp (GitHub Actions)
 
 ## Giai đoạn 2: Ôn tập và Kiểm tra (bản nâng cấp, thí điểm lớp 4)
 

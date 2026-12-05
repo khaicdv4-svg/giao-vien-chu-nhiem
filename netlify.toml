@@ -1,6 +1,8 @@
+# Bản V1.0 cũ (GIÁO VIÊN CHỦ NHIỆM) đã chuyển vào luu-tru/ban-v1.
+# Bản Học mà vui đang dùng chạy trên Vercel (xem vercel.json), không dùng file này.
 [build]
-  publish = "."
-  functions = "netlify/functions"
+  publish = "luu-tru/ban-v1"
+  functions = "luu-tru/ban-v1/netlify/functions"
 
 [[redirects]]
   from = "/api/generate-questions"
