@@ -1141,3 +1141,32 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 .kho-newtag{display:inline-block;padding:1px 8px;border-radius:999px;background:#16a34a;color:#fff;font-size:12px}
 .kho-newhint{margin:0;font-size:12px;color:#64748b}
 .kho-addq-end{justify-self:stretch;width:100%;margin-top:8px;padding:10px;border:2px dashed #86efac;background:#f0fdf4;color:#166534;font-weight:800}
+/* 2.69 – Điện thoại: xếp gọn thanh nút và thẻ lọc ở đầu các mục (Trò chơi, Kho câu hỏi, Học sinh, Trợ lý AI) */
+@media (max-width:700px){
+  /* Hàng thẻ lọc: một hàng, vuốt ngang, không rớt dòng lẻ */
+  html body #games .game-filterbar,html body .kho-bank>.kho-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}
+  html body #games .game-filterbar::-webkit-scrollbar,html body .kho-bank>.kho-chips::-webkit-scrollbar{display:none}
+  html body #games .game-filterbar>button,html body .kho-bank>.kho-chips>.kho-chip{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+  /* Thư viện trò chơi: nhãn Offline và nút Kho câu hỏi nằm cùng một hàng */
+  html body #games>.page-title:has(#questionBankOpenButton){display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  html body #games>.page-title:has(#questionBankOpenButton)>div:first-child{flex:1 1 100%}
+  html body #games>.page-title #questionBankOpenButton{flex:1 1 auto;margin:0}
+  /* Kho câu hỏi: hai nút chia đều một hàng */
+  html body .kho-title{display:block}
+  html body .kho-title-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  html body .kho-title-actions>.btn{width:100%;margin:0;justify-content:center;text-align:center}
+  html body .kho-title-actions>[data-kho-demo]{grid-column:1/-1}
+  /* Danh sách học sinh: nút chia đều, ô tìm rộng hết hàng */
+  html body #students>.page-title{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+  html body #students>.page-title>div:first-child{grid-column:1/-1}
+  html body #students>.page-title>.btn{width:100%;margin:0!important;justify-content:center;text-align:center}
+  html body #students>.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+  html body #students>.toolbar>.input{grid-column:1/-1;width:100%;box-sizing:border-box}
+  html body #students>.toolbar>.pill,html body #students>.toolbar>.btn{display:flex;align-items:center;justify-content:center;text-align:center;margin:0;width:100%;box-sizing:border-box}
+  html body #students .card>.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html body #students .card>.toolbar>.btn{width:100%;margin:0;justify-content:center;text-align:center;box-sizing:border-box}
+  /* Trợ lý AI: bốn thẻ chia lưới 2 × 2, nhãn trạng thái rộng hết hàng */
+  html body #troLyAI .ta-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html body #troLyAI .ta-tabs button{width:100%;padding:11px 8px;text-align:center}
+  html body #troLyAI .ta-head .ta-chip{display:block;width:100%;text-align:center;box-sizing:border-box}
+}
