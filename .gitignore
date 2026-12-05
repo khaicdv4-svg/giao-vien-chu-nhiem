@@ -13,7 +13,8 @@ HOC-MA-VUI-BAN-CHINH/kiem-thu/anh/
 /backups/
 
 # Bộ nhận diện camera tải về máy (bản web tự lấy từ máy chủ chính thức của MediaPipe)
-HOC-MA-VUI-BAN-CHINH/app/vendor/
+HOC-MA-VUI-BAN-CHINH/app/vendor/*
+!HOC-MA-VUI-BAN-CHINH/app/vendor/qr/
 
 # Gói thử, hồ sơ trình duyệt thử và tệp nén cũ
 /BAN-CHAY-THU-*/
