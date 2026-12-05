@@ -25,8 +25,9 @@ Cập nhật lần cuối: 05/12/2026, bản 2.71.
 
 Còn phải làm:
 
-- [ ] Đưa `SPEC.md` và `ROADMAP.md` lên nhánh `main` của `giao-vien-chu-nhiem`
-- [ ] Thống nhất số phiên bản: README ghi 2.8, đầu `DOC-TRUOC.md` ghi 2.15, `sw.js` đã là 2.71. Lấy số trong `sw.js` làm chuẩn
+- [x] Đưa `SPEC.md` và `ROADMAP.md` lên nhánh `main` của `giao-vien-chu-nhiem` (05/12/2026)
+- [x] Thêm `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md` cho repo `giao-vien-chu-nhiem` (05/12/2026)
+- [ ] Thống nhất số phiên bản: lấy số trong `sw.js` làm chuẩn. README đã sửa thành 2.71 (05/12/2026); đầu `DOC-TRUOC.md` vẫn ghi 2.15
 - [ ] Gom các file thử nghiệm cũ ở gốc repo (`gd1-*.js`, `check-*.js`, `QUALITY-AUDIT-*.md`) vào một thư mục riêng
 - [ ] Xóa các nhánh `thu/...` đã gộp vào `main`
 - [ ] Nhắc giáo viên sao lưu dữ liệu ra file mỗi tháng
