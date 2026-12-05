@@ -6,7 +6,9 @@
 (function () {
   'use strict';
   var doc = document, win = window, TYPE = 'bang-con', SKEY = 'hmv_bang_con_cfg';
-  var cfg = read(SKEY, { own: '', count: '10' });
+  var cfg = read(SKEY, { own: '', count: '10', mode: 'text' });
+  var LET = ['A', 'B', 'C', 'D'];
+  function abcd() { return cfg.mode === 'abcd'; }
   var S = null, stream = null, busy = 0;
 
   function read(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -27,17 +29,25 @@
     else if (q.answer != null) ans = String(q.answer).trim();
     if (!text || !ans) return null;
     if (/^(đúng|sai|true|false)$/i.test(ans) && Array.isArray(q.answers) && q.answers.length === 2) text += ' (viết Đúng hoặc Sai)';
-    return { text: text, answer: ans, image: q.image || q.img || '' };
+    var opts = Array.isArray(q.answers) && q.answers.length >= 2 && q.answers.length <= 4 && Number.isInteger(Number(q.correct)) ? q.answers.map(String) : null;
+    return { text: text, answer: ans, image: q.image || q.img || '', options: opts, correct: opts ? Number(q.correct) : -1 };
   }
   function ownList() {
     return String(cfg.own || '').split(/\r?\n/).map(function (l) {
       var p = l.split('|'); if (p.length < 2) return null;
-      var t = p[0].trim(), a = p.slice(1).join('|').trim(); return t && a ? { text: t, answer: a } : null;
+      var t = p[0].trim(), last = p[p.length - 1].trim().toUpperCase();
+      /* Dạng trắc nghiệm: Câu hỏi | 6 | 7 | 8 | 9 | B (2–4 phương án, cuối cùng là chữ cái đúng) */
+      if (p.length >= 4 && p.length <= 6 && /^[A-D]$/.test(last) && LET.indexOf(last) < p.length - 2) {
+        var opts = p.slice(1, -1).map(function (x) { return x.trim().replace(/^[A-D][.)]\s*/i, ''); });
+        if (t && opts.every(Boolean)) return { text: t, answer: opts[LET.indexOf(last)], options: opts, correct: LET.indexOf(last) };
+      }
+      var a = p.slice(1).join('|').trim(); return t && a ? { text: t, answer: a, options: null, correct: -1 } : null;
     }).filter(Boolean);
   }
   function source() {
-    var own = ownList(); if (own.length) return { list: own, name: 'Câu hỏi tự nhập' };
-    var conv = function (l) { return (l || []).map(fromBank).filter(Boolean); };
+    var keep = function (q) { return !abcd() || (q.options && q.correct >= 0); };
+    var own = ownList().filter(keep); if (own.length) return { list: own, name: 'Câu hỏi tự nhập' };
+    var conv = function (l) { return (l || []).map(fromBank).filter(Boolean).filter(keep); };
     var picked = typeof win.hmvC6QuestionsForGame === 'function' ? win.hmvC6QuestionsForGame(TYPE) : null;
     if (picked && conv(picked).length) return { list: conv(picked), name: (typeof win.hmvC6SelectionName === 'function' && win.hmvC6SelectionName(TYPE)) || 'Bộ câu hỏi đã chọn' };
     var sets = Array.isArray(win.questionBankSets) ? win.questionBankSets : [], mine = sets.filter(function (s) { return !/^mau-\d/.test(String(s.id)); }), demo = sets.filter(function (s) { return /^mau-\d/.test(String(s.id)); });
@@ -72,7 +82,8 @@
       schema: { type: 'ARRAY', items: { type: 'OBJECT', properties: { no: { type: 'INTEGER' }, read: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, sure: { type: 'BOOLEAN' } }, required: ['no', 'read', 'ok', 'sure'] } },
       contents: [{ role: 'user', parts: [
         { text: 'Ảnh chụp học sinh giơ bảng con. Mỗi bảng có SỐ THẺ của học sinh ở góc trên (có thể khoanh tròn) và câu trả lời viết to ở giữa.\n'
-          + 'Câu hỏi: ' + q.text + '\nĐáp án đúng: ' + q.answer + '\n\nDanh sách học sinh (số thẻ. tên):\n' + list + '\n\n'
+          + (abcd() ? 'Học sinh chỉ viết MỘT chữ cái in hoa A, B, C hoặc D. "read" chỉ ghi đúng một chữ cái đó (nếu không phải A–D thì ghi nguyên văn). Chú ý phân biệt B với 8, D với O/0, C với G.\nĐáp án đúng: ' + LET[q.correct] + '\n' : 'Câu hỏi: ' + q.text + '\nĐáp án đúng: ' + q.answer + '\n')
+          + '\nDanh sách học sinh (số thẻ. tên):\n' + list + '\n\n'
           + 'Với mỗi bảng con nhìn thấy, trả về một phần tử: "no" là số thẻ đọc được (nếu không có số mà có tên thì dùng số thẻ của tên đó); "read" là câu trả lời đọc được, ghi đúng như học sinh viết; '
           + '"ok" là true nếu câu trả lời đúng ý đáp án (chấp nhận cách viết tương đương như 7 và bảy, khác hoa thường, thiếu dấu câu; với phép tính phải đúng kết quả); "sure" là false nếu chữ mờ, bị che hoặc không chắc số thẻ. '
           + 'Bỏ qua bảng không đọc được số thẻ lẫn tên. Không bịa thêm học sinh không có trong ảnh.' },
@@ -97,7 +108,9 @@
         var no = Number(x && x.no), st = byNo(no); if (!st) return;
         var old = res[no]; if (old && old.by === 'gv') return;
         if (old && old.sure && x.sure === false) return;
-        res[no] = { read: String(x.read || '').slice(0, 60), ok: !!x.ok, sure: x.sure !== false, by: 'ai' }; n++;
+        var rd = String(x.read || '').trim().slice(0, 60), ok = !!x.ok;
+        if (abcd()) { var L = rd.toUpperCase().replace(/[^A-D]/g, ''); if (L.length === 1) rd = L; ok = rd === LET[q.correct]; }
+        res[no] = { read: rd, ok: ok, sure: x.sure !== false, by: 'ai' }; n++;
       });
       ph.state = 'done'; ph.n = n;
     }).catch(function (e) {
@@ -127,6 +140,8 @@
       + '.bc-stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:16px;align-items:start}'
       + '.bc-q{font-size:clamp(24px,2.6vw,38px);font-weight:850;line-height:1.25;margin:6px 0 10px}.bc-head{display:flex;justify-content:space-between;gap:10px;color:#6d28d9;font-weight:800}'
       + '.bc-ans{display:inline-block;background:#dcfce7;border:2px solid #22c55e;border-radius:12px;padding:4px 14px;font-weight:800;font-size:clamp(18px,1.8vw,26px);color:#14532d}'
+      + '.bc-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}.bc-opt{display:flex;align-items:center;gap:12px;border:2px solid #ddd6fe;border-radius:16px;padding:10px 14px;background:#faf5ff;font-size:clamp(20px,2vw,30px);font-weight:700}'
+      + '.bc-opt b{background:#6d28d9;color:#fff;border-radius:12px;width:1.8em;height:1.8em;display:grid;place-items:center}.bc-opt em{margin-left:auto;font-style:normal;color:#6d28d9}.bc-opt.right{background:#dcfce7;border-color:#22c55e}.bc-opt.right b{background:#16a34a}'
       + '.bc-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}'
       + '.bc-cam{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;background:#0f172a}.bc-cam video{width:100%;display:block;max-height:46vh;object-fit:contain}'
       + '#bcFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#bcFlash.on{animation:bcFl .35s}@keyframes bcFl{0%{opacity:.9}100%{opacity:0}}'
@@ -152,8 +167,10 @@
       + '<li>Bấm <b>📷 Chụp</b> (webcam) hoặc <b>🖼 Chọn ảnh</b> (điện thoại). Lớp đông thì chụp 2–3 tấm, mỗi tấm một nhóm bàn.</li>'
       + '<li>AI đọc từng bảng và chấm. Bấm vào tên một em để sửa nếu AI đọc nhầm, rồi bấm <b>Câu tiếp theo</b>.</li></ol>'
       + '<p class="bc-tip">Cần khóa Gemini (mục Trợ lý AI › Cài đặt). Ảnh chỉ gửi cho AI để đọc, app không lưu ảnh.</p></div>'
-      + '<div class="bc-box bc-form"><h3 style="margin-top:0">Câu hỏi</h3><p style="margin:0">Đang dùng: <b>' + esc(src.name) + '</b> · ' + src.list.length + ' câu. Với câu trắc nghiệm, học sinh viết nội dung đáp án đúng (không cần viết chữ A/B/C/D).</p>'
-      + '<label for="bcOwn">Hoặc tự nhập câu hỏi, mỗi dòng: <code>Câu hỏi | Đáp án</code> (để trống thì dùng bộ câu hỏi ở trên)</label><textarea id="bcOwn" placeholder="25 × 4 = ? | 100\nViết từ trái nghĩa với &quot;chăm chỉ&quot; | lười biếng">' + esc(cfg.own) + '</textarea>'
+      + '<div class="bc-box bc-form"><h3 style="margin-top:0">Kiểu trả lời</h3><select id="bcMode"><option value="text"' + (abcd() ? '' : ' selected') + '>✍ Viết đáp án (số, từ, phép tính) – lớp 2 trở lên</option><option value="abcd"' + (abcd() ? ' selected' : '') + '>🔠 Chọn A, B, C, D – viết một chữ in hoa (hợp cả lớp 1)</option></select>'
+      + '<p class="bc-tip">' + (abcd() ? 'Màn hình hiện 4 phương án như Chế độ giấy. Các em chỉ viết một chữ in hoa A, B, C hoặc D thật to; app tự chấm theo chữ cái.' : 'Các em viết nội dung câu trả lời; AI chấp nhận cách viết tương đương (7 và bảy…).') + '</p></div>'
+      + '<div class="bc-box bc-form"><h3 style="margin-top:0">Câu hỏi</h3><p style="margin:0">Đang dùng: <b>' + esc(src.name) + '</b> · ' + src.list.length + ' câu' + (abcd() ? ' trắc nghiệm.' : '. Với câu trắc nghiệm, học sinh viết nội dung đáp án đúng.') + '</p>'
+      + '<label for="bcOwn">Hoặc tự nhập câu hỏi, mỗi dòng một câu (để trống thì dùng bộ câu hỏi ở trên):<br><small style="font-weight:400">Viết đáp án: <code>Câu hỏi | Đáp án</code> · Chọn A–D: <code>Câu hỏi | phương án A | B | C | D | chữ đúng</code>, ví dụ <code>3 + 4 = ? | 6 | 7 | 8 | 9 | B</code></small></label><textarea id="bcOwn" placeholder="25 × 4 = ? | 100\nViết từ trái nghĩa với &quot;chăm chỉ&quot; | lười biếng">' + esc(cfg.own) + '</textarea>'
       + '<label for="bcCount">Số câu</label><select id="bcCount">' + ['5', '10', '15', 'all'].map(function (v) { return '<option value="' + v + '"' + (cfg.count === v ? ' selected' : '') + '>' + (v === 'all' ? 'Tất cả' : v + ' câu') + '</option>'; }).join('') + '</select></div>'
       + '<div class="bc-box"><h3 style="margin-top:0">Số thẻ của học sinh (' + r.length + ' em)</h3>' + (r.length ? '<div class="bc-grid">' + r.map(function (s) { return '<div class="bc-st"><i>' + s.no + '</i><span class="nm">' + esc(s.name) + '</span></div>'; }).join('') + '</div>' : '<p>Lớp chưa có danh sách học sinh. Vào mục Lớp học để nhập trước.</p>')
       + '<div class="bc-row"><button class="btn color" data-bc="start"' + (r.length ? '' : ' disabled') + '>▶ Bắt đầu</button></div></div></div>';
@@ -175,7 +192,9 @@
     doc.getElementById('bcNo').textContent = 'Câu ' + (S.q + 1) + '/' + S.questions.length;
     doc.getElementById('bcBusy').textContent = busy ? '⏳ AI đang đọc ' + busy + ' ảnh…' : '';
     var qe = doc.getElementById('bcQ'); if (qe.dataset.k !== String(S.q)) { qe.dataset.k = String(S.q); qe.textContent = q.text; }
-    doc.getElementById('bcAnsWrap').innerHTML = S.show ? 'Đáp án: <span class="bc-ans">' + esc(q.answer) + '</span>' : '';
+    var cnt = { A: 0, B: 0, C: 0, D: 0 }; Object.keys(res).forEach(function (k) { if (cnt[res[k].read] != null) cnt[res[k].read]++; });
+    doc.getElementById('bcAnsWrap').innerHTML = (S.mode === 'abcd' && q.options ? '<div class="bc-opts">' + q.options.map(function (o, i) { return '<div class="bc-opt' + (S.show && i === q.correct ? ' right' : '') + '"><b>' + LET[i] + '</b><span>' + esc(o) + '</span><em>' + (cnt[LET[i]] || '') + '</em></div>'; }).join('') + '</div>' : '')
+      + (S.show ? 'Đáp án: <span class="bc-ans">' + (S.mode === 'abcd' ? LET[q.correct] + '. ' : '') + esc(q.answer) + '</span>' : '');
     doc.getElementById('bcShowBtn').textContent = S.show ? '🙈 Ẩn đáp án' : '👁 Hiện đáp án';
     doc.getElementById('bcNext').textContent = S.q + 1 >= S.questions.length ? 'Xem kết quả ▶' : 'Câu tiếp theo ▶';
     var cam = doc.getElementById('bcCam'), v = doc.getElementById('bcVideo');
@@ -216,8 +235,8 @@
 
   /* ---------- Điều khiển ---------- */
   function collect() {
-    var o = doc.getElementById('bcOwn'), c = doc.getElementById('bcCount');
-    if (o) cfg.own = o.value; if (c) cfg.count = c.value; write(SKEY, cfg);
+    var o = doc.getElementById('bcOwn'), c = doc.getElementById('bcCount'), md = doc.getElementById('bcMode');
+    if (o) cfg.own = o.value; if (c) cfg.count = c.value; if (md) cfg.mode = md.value === 'abcd' ? 'abcd' : 'text'; write(SKEY, cfg);
   }
   function begin() {
     collect();
@@ -225,7 +244,7 @@
     if (!src.list.length) { toast('Chưa có câu hỏi. Hãy nhập câu hỏi theo dạng “Câu hỏi | Đáp án”.'); return; }
     if (!r.length) { toast('Lớp chưa có danh sách học sinh.'); return; }
     var n = cfg.count === 'all' ? src.list.length : Math.min(src.list.length, Number(cfg.count) || 10);
-    S = { questions: src.list.slice(0, n), sourceName: src.name, roster: r, q: 0, phase: 'answer', res: {}, photos: {}, show: false };
+    S = { mode: cfg.mode, questions: src.list.slice(0, n), sourceName: src.name, roster: r, q: 0, phase: 'answer', res: {}, photos: {}, show: false };
     win.classroomGame = { type: TYPE, started: true };
     var g = games(); if (g) g.innerHTML = playHtml(); paint();
   }
@@ -270,7 +289,8 @@
     if (e.target.id === 'bcFile') {
       var files = Array.prototype.slice.call(e.target.files || []).slice(0, 4); e.target.value = '';
       files.forEach(function (f) { fileToData(f).then(addPhoto).catch(function () { toast('Không đọc được ảnh ' + f.name); }); });
-    } else if (/^bc/.test(e.target.id)) collect();
+    } else if (e.target.id === 'bcMode') { collect(); render(); }
+    else if (/^bc/.test(e.target.id)) collect();
   });
   doc.addEventListener('keydown', function (e) {
     if (game().type !== TYPE || !S || S.phase !== 'answer' || !stream) return;
