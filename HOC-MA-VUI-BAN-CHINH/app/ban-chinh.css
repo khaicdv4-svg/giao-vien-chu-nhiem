@@ -1137,3 +1137,7 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 .ta-thumb.ta-sgk small{position:absolute;left:0;right:0;bottom:0;background:#0e7490d9;color:#fff;font-size:11px;font-weight:800;text-align:center;padding:1px 0}
 @media(max-width:560px){.ta-srcmode{grid-template-columns:1fr}}
 #taManualBox + h3,#taPpctBox + #taManualBox[hidden] + h3{margin-top:16px}
+.kho-edit-q.kho-newq{border-color:#86efac;background:#f0fdf4}
+.kho-newtag{display:inline-block;padding:1px 8px;border-radius:999px;background:#16a34a;color:#fff;font-size:12px}
+.kho-newhint{margin:0;font-size:12px;color:#64748b}
+.kho-addq-end{justify-self:stretch;width:100%;margin-top:8px;padding:10px;border:2px dashed #86efac;background:#f0fdf4;color:#166534;font-weight:800}
