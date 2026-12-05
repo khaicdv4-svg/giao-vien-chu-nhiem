@@ -1,12 +1,22 @@
 # HỌC MÀ VUI · Trường Tiểu học Trần Văn Ơn
 
-**Bản đang dùng: HỌC MÀ VUI – BẢN CHÍNH 2.8** (11/10/2026), nằm trong thư mục [`HOC-MA-VUI-BAN-CHINH/`](HOC-MA-VUI-BAN-CHINH/).
+**Bản đang dùng: HỌC MÀ VUI – BẢN CHÍNH 2.71** (05/12/2026), nằm trong thư mục [`HOC-MA-VUI-BAN-CHINH/`](HOC-MA-VUI-BAN-CHINH/). Số bản chuẩn là số trong `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 
-- **Trang web:** https://giao-vien-chu-nhiem.vercel.app – Vercel phát thư mục `HOC-MA-VUI-BAN-CHINH/app` (xem `vercel.json`). Mỗi lần nhánh `main` có thay đổi, Vercel tự cập nhật.
-- **Bản trên web** chạy trò chơi, Kho câu hỏi, camera, âm thanh. **Không có AI Gemini**: phần AI chỉ chạy ở bản cài trên máy (mở bằng `MO-HOC-MA-VUI.cmd`, cần thêm thư mục `runtime` chứa `node.exe`, không nằm trong kho này).
-- **Dữ liệu lớp học** (học sinh, câu hỏi, điểm) chỉ lưu trong trình duyệt của từng máy, không gửi lên GitHub hay Vercel.
+- **Trang web:** https://giao-vien-chu-nhiem.vercel.app – Vercel phát thư mục `HOC-MA-VUI-BAN-CHINH/app` (xem `vercel.json`). Mỗi lần nhánh `main` có thay đổi, Vercel tự cập nhật cho cả trường.
+- **Bản trên web** chạy trò chơi, Kho câu hỏi, camera, âm thanh. Từ bản 2.10, Trợ lý AI chạy được trên web nếu mỗi người tự dán khóa Gemini của mình; khóa chỉ nằm trong trình duyệt của người đó.
+- **Bản cài trên máy** mở bằng `MO-HOC-MA-VUI.cmd`, cần thêm thư mục `runtime` chứa `node.exe` (không nằm trong kho này).
+- **Dữ liệu lớp học** (học sinh, câu hỏi, điểm) lưu trong trình duyệt của từng máy, không đưa lên GitHub hay Vercel. Khi dùng Đồng bộ bằng mã QR (2.70), dữ liệu được mã hóa trên máy trước khi gửi qua Supabase.
 - **Không đưa khóa Gemini lên kho này.** Thư mục `CAI-DAT-AI/` đã nằm trong `.gitignore`.
-- Ghi chú đầy đủ từng bản: [`HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`](HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md).
+
+Tài liệu của dự án:
+
+- [`SPEC.md`](SPEC.md): bản đặc tả, các luật không được phá. Đọc trước khi sửa app.
+- [`ROADMAP.md`](ROADMAP.md): lộ trình phát triển, việc đã xong, việc còn lại.
+- [`CHANGELOG.md`](CHANGELOG.md): mỗi bản đã sửa gì.
+- [`AGENTS.md`](AGENTS.md): luật làm việc cho AI (Codex, Claude).
+- Ghi chú kỹ thuật chi tiết từng bản: [`HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`](HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md).
+
+Kiểm thử tự động nằm trong `HOC-MA-VUI-BAN-CHINH/kiem-thu/`. Mỗi file ghi lệnh chạy ở đầu file, ví dụ `node HOC-MA-VUI-BAN-CHINH/kiem-thu/tro-choi-chung.cjs` (cần Node.js và Playwright; đặt `HMV_CHROME` nếu Chrome nằm chỗ khác). Các bài này dùng máy chủ giả, không gọi dịch vụ thật.
 
 Phần bên dưới là mô tả của bản đầu tiên (“GIÁO VIÊN CHỦ NHIỆM V1.0”, các tệp ở gốc kho), giữ lại để tham khảo.
 

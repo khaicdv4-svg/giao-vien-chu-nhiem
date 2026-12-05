@@ -1,0 +1,46 @@
+# Nhật ký thay đổi Học mà vui
+
+Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
+Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
+
+## 2.71 (05/12/2026)
+- Danh sách trò chơi dùng chung: trò mới tự hiện ở Trang chủ, Thư viện trò chơi và nút Chơi ngay của Kho câu hỏi.
+
+## 2.70 (05/12/2026)
+- Đồng bộ máy tính và điện thoại bằng mã QR: Kho câu hỏi, danh sách học sinh, điểm, danh mục lớp. Dữ liệu được mã hóa trên máy trước khi gửi đi.
+
+## 2.69 (05/12/2026)
+- Trên điện thoại: xếp gọn nút và thẻ lọc ở Trò chơi, Kho câu hỏi, Học sinh, Trợ lý AI.
+
+## 2.68 (05/12/2026)
+- Kho câu hỏi: thêm câu hỏi mới vào bộ đã có (menu ⋯, hộp Xem, hộp Sửa bộ, nút dưới câu cuối).
+
+## 2.66 và 2.67 (05/12/2026)
+- Trò chơi mới Bảng con thông minh: học sinh viết bảng con, điện thoại quét mã QR chụp cả lớp, ảnh tự gửi lên máy chiếu.
+- Có kiểu trả lời A, B, C, D chữ in hoa cho lớp 1; thêm âm thanh, hiệu ứng, vinh danh 3 bạn đứng đầu.
+
+## 2.64 và 2.65 (05/12/2026)
+- Chế độ giấy: nút Xuất PDF thẻ; Vòng gỡ điểm ở cuối trò chơi.
+
+## 2.63 (02/12/2026)
+- Đếm lượt dùng app theo ngày, không ghi tên người dùng.
+
+## 2.60 đến 2.62 (01 và 02/12/2026)
+- Chế độ giấy: nhận thẻ nhanh hơn; tên học sinh hiện trên màn hình câu hỏi, ai nộp rồi thì chuyển sang cột bên phải; giao diện gọn khi bung toàn màn hình.
+
+## 2.56 đến 2.59 (27/11/2026)
+- Quét thẻ: đọc được thẻ nhỏ ở cuối lớp, chống nhận nhầm đáp án, tự chỉnh theo hướng cầm điện thoại, nhắc khi điện thoại khóa xoay màn hình.
+- Chế độ giấy: hiệu ứng và âm thanh chúc mừng khi nhận thẻ, chốt đáp án, kết thúc.
+- Giọng đọc AI có tiếng sớm hơn.
+
+## 2.49 đến 2.55 (25 và 27/11/2026)
+- Đăng nhập kho PPCT Hub bằng Gmail giáo viên. Tổ trưởng thêm và duyệt Gmail ngay trong app (nút Quản lý Gmail GV).
+- 2.52: sửa lỗi "Mất mạng" ở Chế độ giấy, kênh nối điện thoại có máy chủ dự phòng.
+
+## 2.44 đến 2.48 (25/11/2026)
+- Chế độ giấy viết lại: in thẻ A, B, C, D, quét cả lớp bằng điện thoại qua mã QR, xuất kết quả.
+- Trợ lý AI chọn bài từ PPCT Hub, tự lấy ảnh trang sách giáo khoa làm nguồn soạn câu hỏi.
+- Chơi ngay có thêm Chế độ giấy.
+
+## Trước 2.44 (11/10 đến 30/10/2026)
+- Từ bản 1.1 đến 2.23 và các sửa đổi tới 30/10/2026: xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`. Các mốc chính: 2.8 đưa lên GitHub và Vercel (11/10), 2.9 hai trò chơi camera, 2.10 Trợ lý AI trên bản web với khóa tự dán, 2.11 đến 2.14 cài app lên điện thoại và giao diện điện thoại mới, 2.15 luật trận đấu chung.
