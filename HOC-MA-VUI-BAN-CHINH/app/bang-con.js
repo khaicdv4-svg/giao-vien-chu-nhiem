@@ -469,8 +469,10 @@
 
   /* ---------- Gắn vào thư viện trò chơi ---------- */
   try {
-    if (Array.isArray(win.classroomGames) && !win.classroomGames.some(function (g) { return g.type === TYPE; }))
-      win.classroomGames.splice(Math.max(0, win.classroomGames.findIndex(function (g) { return g.type === 'paper-mode'; }) + 1), 0, { type: TYPE, icon: '🧑‍🏫', title: 'Bảng con thông minh', desc: 'Học sinh viết đáp án lên bảng con, giáo viên chụp lớp, AI đọc chữ viết tay và chấm cả lớp.', tags: ['Cá nhân', 'Luyện tập', 'Củng cố'] });
+    var GAME = { type: TYPE, icon: '🧑‍🏫', title: 'Bảng con thông minh', desc: 'Học sinh viết đáp án lên bảng con, giáo viên chụp lớp, AI đọc chữ viết tay và chấm cả lớp.', tags: ['Cá nhân', 'Luyện tập', 'Củng cố'] };
+    if (win.hmvGames) win.hmvGames.register(GAME, 'paper-mode');
+    else if (Array.isArray(win.classroomGames) && !win.classroomGames.some(function (g) { return g.type === TYPE; }))
+      win.classroomGames.splice(Math.max(0, win.classroomGames.findIndex(function (g) { return g.type === 'paper-mode'; }) + 1), 0, GAME);
   } catch (e) {}
   var baseSetup = win.gameSetup, baseRender = win.renderGames, baseStart = win.gameStart, baseBack = win.gameBack, baseOpen = win.openView;
   win.gameSetup = function (t) { if (t === TYPE) { stopCam(); closeLink(); S = null; win.classroomGame = { type: TYPE, started: false }; render(); return; } if (game().type === TYPE) { stopCam(); closeLink(); S = null; } return baseSetup.apply(this, arguments); };

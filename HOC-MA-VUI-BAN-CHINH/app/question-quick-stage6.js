@@ -16,7 +16,7 @@
   function appType() { return window.classroomGame && window.classroomGame.type || ''; }
   function gameName(t) {
     var names = { millionaire: 'Chinh phục tri thức', tug: 'Kéo co kiến thức', gift: 'Hộp quà bí mật', buzzer: 'Ai nhanh hơn', tiles: 'Lật mảnh ghép', balloon: 'Bóng bay tri thức', poll: 'Bình chọn ngón tay', 'magic-hand': 'Bàn tay phép thuật', 'raise-hand': 'Giơ tay giành quyền', 'head-tilt': 'Quiz Nghiêng Đầu', lens: 'Ống kính may mắn', race: 'Đường đua kiến thức', 'paper-mode': 'Chế độ giấy' };
-    return names[t] || t || 'Trò chơi';
+    return names[t] || (window.hmvGames && window.hmvGames.name(t)) || t || 'Trò chơi';
   }
   function sets() { return Array.isArray(window.questionBankSets) ? window.questionBankSets : []; }
   function setById(id) { return sets().find(function (s) { return String(s.id) === String(id); }) || null; }

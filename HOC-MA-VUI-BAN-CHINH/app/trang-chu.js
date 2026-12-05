@@ -46,7 +46,7 @@
   function tile(t, cls, i) { return '<button type="button" class="th-tile ' + cls + ' th-' + t.key + '" data-th="' + cls + ':' + i + '"><span class="th-art">' + ICON[t.key] + '</span><span class="th-copy"><b>' + t.title + '</b><small>' + t.text + '</small></span></button>'; }
   function html() {
     return '<div class="th-main"><h2 class="th-heading">Bắt đầu tiết học</h2><div class="th-big">' + BIG.map(function (t, i) { return tile(t, 'big', i); }).join('') + '</div><div class="th-small">' + SMALL.map(function (t, i) { return tile(t, 'small', i); }).join('') + '</div></div>'
-      + '<aside class="th-side"><section class="th-class"><h3 id="thClassName">Lớp đang chọn</h3><ul><li><span class="th-mini">' + ICON.students + '</span><span><b id="thStudents">0</b> học sinh</span></li><li><span class="th-mini">' + ICON.bank + '</span><span><b id="thSets">0</b> bộ câu hỏi, <b id="thQuestions">0</b> câu</span></li><li><span class="th-mini">' + ICON.offline + '</span><span>Chạy được khi không có mạng</span></li></ul></section>'
+      + '<aside class="th-side"><section class="th-class"><h3 id="thClassName">Lớp đang chọn</h3><ul><li><span class="th-mini">' + ICON.students + '</span><span><b id="thStudents">0</b> học sinh</span></li><li><span class="th-mini">' + ICON.bank + '</span><span><b id="thSets">0</b> bộ câu hỏi, <b id="thQuestions">0</b> câu</span></li><li><span class="th-mini">' + ICON.games + '</span><span><b id="thGames">0</b> trò chơi học tập</span></li><li><span class="th-mini">' + ICON.offline + '</span><span>Chạy được khi không có mạng</span></li></ul></section>'
       + '<section class="th-try"><h3>Chơi bằng camera</h3>' + TRY.map(function (t, i) { return '<button type="button" class="th-row" data-th="try:' + i + '"><span class="th-mini lg">' + ICON[t.key] + '</span><span class="th-copy"><b>' + t.title + (t.tag ? ' <em>' + t.tag + '</em>' : '') + '</b><small>' + t.text + '</small></span><span class="th-play">Chơi</span></button>'; }).join('') + '</section></aside>';
   }
 
@@ -57,6 +57,9 @@
     var e = doc.getElementById('thStudents'); if (e && n && e.textContent !== n) e.textContent = n;
     var sets = Array.isArray(win.questionBankSets) ? win.questionBankSets : [], q = sets.reduce(function (a, s) { return a + ((s.questions || []).length); }, 0);
     var a = doc.getElementById('thSets'), b = doc.getElementById('thQuestions'); if (a && a.textContent !== String(sets.length)) a.textContent = String(sets.length); if (b && b.textContent !== String(q)) b.textContent = String(q);
+    /* Số trò chơi lấy từ Thư viện trò chơi: thêm trò mới là tự cập nhật. */
+    var ng = win.hmvGames ? win.hmvGames.count() : (Array.isArray(win.classroomGames) ? win.classroomGames.length : 0), g = doc.getElementById('thGames'); if (g && g.textContent !== String(ng)) g.textContent = String(ng);
+    var gt = doc.querySelector('#thHome .th-games small'); if (gt && ng) { var txt = ng + ' trò: kéo co, bấm chuông, bóng bay và nhiều trò khác'; if (gt.textContent !== txt) gt.textContent = txt; }
     var crumb = doc.querySelector('.main > .topbar .crumb'), name = crumb ? String(crumb.textContent || '').split('·')[0].trim() : '';
     var c = doc.getElementById('thClassName'); if (c && name && !/Đang tải/.test(name) && c.textContent !== name) c.textContent = name;
   }
@@ -80,5 +83,6 @@
   function boot() { build(); [300, 1200, 3000].forEach(function (ms) { setTimeout(refresh, ms); }); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
   win.addEventListener('load', boot);
+  if (win.hmvGames) win.hmvGames.onChange(refresh);
   win.hmvHome = { refresh: refresh, icons: ICON };
 })();

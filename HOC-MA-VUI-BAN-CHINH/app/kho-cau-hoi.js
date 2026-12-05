@@ -86,7 +86,9 @@
     function isDemo(s) { return !!(s && /^mau-\d/.test(String(s.id))); }
     function meta(set, key, fallback) { var direct = set && set[key]; if (known(direct)) return direct; var values = Array.from(new Set((set && set.questions || []).map(function (q) { return q[key]; }).filter(known))); return values.length === 1 ? values[0] : values.length > 1 ? 'Nhiều giá trị' : fallback; }
     function summarize(s) { var list = s.questions || [], counts = {}, valid = 0; list.forEach(function (q) { var k = kindOf(q); counts[k] = (counts[k] || 0) + 1; if (!validity(q).length) valid++; }); return { total: list.length, valid: valid, review: list.length - valid, types: counts }; }
-    function gameCounts(s) { return GAMES.map(function (g) { var accepted = [], rejected = []; (s.questions || []).forEach(function (q) { var e = compatibility(q, g[0], win.hmvC6QuestionErrors); if (e.length) rejected.push(e.join(', ')); else accepted.push(q); }); return { id: g[0], label: g[1], accepted: accepted, rejected: rejected }; }); }
+    /* Danh sách trò trong “Chơi ngay”: các trò đã biết + mọi trò mới trong Thư viện có dùng Kho câu hỏi. */
+    function gameList() { var out = GAMES.slice(), have = {}; out.forEach(function (g) { have[g[0]] = 1; }); var reg = win.hmvGames ? win.hmvGames.bankGames() : []; reg.forEach(function (g) { if (!have[g.type]) { out.push([g.type, g.title]); have[g.type] = 1; } }); return out; }
+    function gameCounts(s) { return gameList().map(function (g) { var accepted = [], rejected = []; (s.questions || []).forEach(function (q) { var e = compatibility(q, g[0], win.hmvC6QuestionErrors); if (e.length) rejected.push(e.join(', ')); else accepted.push(q); }); return { id: g[0], label: g[1], accepted: accepted, rejected: rejected }; }); }
     function toast(text) { if (typeof win.showToast === 'function') win.showToast(text); }
 
     /* ---------- Trang Kho ---------- */

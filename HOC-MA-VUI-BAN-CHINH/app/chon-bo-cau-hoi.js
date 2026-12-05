@@ -8,6 +8,7 @@
  'use strict';
  var NAMES={tug:'Kéo co kiến thức',race:'Đường đua kiến thức',millionaire:'Chinh phục tri thức','head-tilt':'Quiz Nghiêng Đầu',balloon:'Bóng bay tri thức',poll:'Bình chọn ngón tay','magic-hand':'Bàn tay phép thuật','raise-hand':'Giơ tay giành quyền',gift:'Hộp quà bí mật',buzzer:'Ai nhanh hơn',tiles:'Lật mảnh ghép',lens:'Kính lúp','paper-mode':'Chế độ giấy'};
  var bypass=false;
+ function nm(t){return NAMES[t]||(win.hmvGames&&win.hmvGames.isBank(t)?win.hmvGames.name(t):'');}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function toast(m){if(typeof win.showToast==='function')win.showToast(m);}
  function sets(){return Array.isArray(win.questionBankSets)?win.questionBankSets:[];}
@@ -44,7 +45,7 @@
   var sel=selection(type),cur=sel&&sel.setId;
   var o=doc.createElement('div');o.id='hmvPickOverlay';o.className='hmv-pick-overlay';
   o.innerHTML='<section class="hmv-pick" role="dialog" aria-modal="true" aria-labelledby="hmvPickTitle"><header><div><h2 id="hmvPickTitle">📚 Chọn bộ câu hỏi</h2><p></p></div><button type="button" class="btn soft" data-pick-close>Đóng</button></header><input class="hmv-pick-search" type="search" placeholder="Tìm theo tên bộ, môn, bài…" aria-label="Tìm bộ câu hỏi"><p class="hmv-pick-status" role="status"></p><div class="hmv-pick-list"></div><footer><button type="button" class="btn soft" data-pick-kho>✏️ Soạn / thêm bộ trong Kho</button>'+(sel?'<button type="button" class="btn soft" data-pick-clear>Bỏ bộ đang chọn</button>':'')+'</footer></section>';
-  o.querySelector('header p').textContent='Cho trò '+(NAMES[type]||type)+'. Chỉ đếm những câu phù hợp với trò này.';
+  o.querySelector('header p').textContent='Cho trò '+(nm(type)||type)+'. Chỉ đếm những câu phù hợp với trò này.';
   var list=o.querySelector('.hmv-pick-list'),search=o.querySelector('.hmv-pick-search'),status=o.querySelector('.hmv-pick-status');
   function render(){
    var q=search.value.toLocaleLowerCase('vi').trim();
@@ -64,7 +65,7 @@
   function pick(id){
    var r=win.hmvC6SelectBankSet(type,id);
    if(!r.ok){status.textContent=r.reason;return;}
-   close();toast('Đã chọn “'+r.name+'” · '+r.count+' câu cho '+(NAMES[type]||'trò chơi')+'.');
+   close();toast('Đã chọn “'+r.name+'” · '+r.count+' câu cho '+(nm(type)||'trò chơi')+'.');
    (opts.after||rerender)(type,r);
   }
   search.oninput=render;
@@ -145,7 +146,7 @@
  /* ---------- Màn hình chính của trò: hiện bộ đang dùng + đổi bộ tại chỗ ---------- */
  function syncLanding(){
   var entry=doc.getElementById('hmvQrLanding');if(!entry)return;var t=entry.dataset.gameType;
-  if(!t||!NAMES[t]){var old=entry.querySelector('.hmv-entry-set');if(old)old.remove();return;}
+  if(!t||!nm(t)){var old=entry.querySelector('.hmv-entry-set');if(old)old.remove();return;}
   var box=entry.querySelector('.hmv-entry-set');
   if(!box){styles();box=doc.createElement('div');box.className='hmv-entry-set';box.innerHTML='<span></span><button type="button" class="btn soft">📚 Đổi bộ câu hỏi</button>';var actions=entry.querySelector('.hmv-entry-actions');if(actions)actions.before(box);else entry.appendChild(box);
    box.querySelector('button').onclick=function(){open(t,{after:function(){syncLanding();}});};}

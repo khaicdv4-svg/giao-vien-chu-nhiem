@@ -175,7 +175,7 @@
     card.addEventListener('change', function (e) {
       var k = e.target && e.target.getAttribute('data-td'); if (!k) return;
       set(t, k, e.target.value); picked[t] = null; note(card, t);
-      if (k === 'src') { var r = win.renderGames; if (t === 'head-tilt' && typeof win.tiltOpenSetup === 'function') win.tiltOpenSetup(); else if (typeof r === 'function') r(); toast('Đã đổi nguồn câu hỏi cho ' + NAMES[t] + '.'); }
+      if (k === 'src') { var r = win.renderGames; if (t === 'head-tilt' && typeof win.tiltOpenSetup === 'function') win.tiltOpenSetup(); else if (typeof r === 'function') r(); toast('Đã đổi nguồn câu hỏi cho ' + (NAMES[t] || (win.hmvGames && win.hmvGames.name(t)) || 'trò chơi') + '.'); }
     });
     note(card, t);
   }
