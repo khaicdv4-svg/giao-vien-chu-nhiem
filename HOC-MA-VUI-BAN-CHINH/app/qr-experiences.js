@@ -103,7 +103,9 @@
 
  function decorate(){
   var games=doc.getElementById('games');if(games&&!doc.getElementById('hmvQrLanding'))games.classList.remove('hmv-qr-entry');
-  if(!doc.getElementById('hmvQrGalleryLink')){var dash=doc.getElementById('dashboard');if(dash){var box=doc.createElement('section');box.className='card hmv-qr-home';box.innerHTML='<h2>Trải nghiệm HỌC MÀ VUI</h2><p>Quét mã để khám phá trên điện thoại của bạn.</p><a id="hmvQrGalleryLink" class="btn color" href="./qr.html">Xem '+items.length+' mã QR · Tải ảnh · In</a>';dash.appendChild(box);attach(box,items[0]);}}
+  if(!doc.getElementById('hmvQrGalleryLink')){var dash=doc.getElementById('dashboard');if(dash){var box=doc.createElement('section');box.className='card hmv-qr-home';box.innerHTML='<h2>Trải nghiệm HỌC MÀ VUI</h2><p>Quét mã để khám phá trên điện thoại của bạn.</p><a id="hmvQrGalleryLink" class="btn color" href="./qr.html">Xem '+items.length+' mã QR · Tải ảnh · In</a><div class="hmv-qr-home-row" id="hmvQrHomeRow"></div>';dash.appendChild(box);attach(box.querySelector('#hmvQrHomeRow'),items[0]);
+   /* 2.72: thẻ Đồng bộ điện thoại (dong-bo.js) đứng cạnh mã QR của app. */
+   try{win.dispatchEvent(new CustomEvent('hmv-qr-home-ready'));}catch(e){}}}
   var picker=doc.getElementById('picker');if(picker)attach(picker.querySelector('.picker-side')||picker,items[1]);
   var bank=doc.getElementById('questions');if(bank)attach(bank.querySelector('.page-title')||bank,items[7]);
   [['.th-wheel',items[1]],['.th-bank',items[7]]].forEach(function(pair){var tile=doc.querySelector(pair[0]);if(!tile||tile.parentElement.classList.contains('hmv-qr-tile'))return;var wrapper=doc.createElement('div');wrapper.className='hmv-qr-tile';tile.before(wrapper);wrapper.appendChild(tile);attach(wrapper,pair[1]);});

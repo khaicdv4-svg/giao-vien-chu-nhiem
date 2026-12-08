@@ -63,8 +63,17 @@ const vault = new Map(); let calls = 0;
       const tx = audioDB.transaction('questionSets', 'readwrite'); tx.objectStore('questionSets').put(set); tx.oncomplete = res;
     }));
     let code = '';
-    await check('máy tính: Cài đặt có thẻ Đồng bộ; bấm “Tạo mã ghép” → hiện QR và mã 26 ký tự, dữ liệu lên máy chủ', async () => {
-      await pc.evaluate(() => openView('settings'));
+    await check('Trang chủ: thẻ Đồng bộ nằm cạnh mã QR “Quét để trải nghiệm”; Cài đặt có lối tắt', async () => {
+      assert.equal(await pc.locator('#hmvQrHomeRow > .hmv-qr-inline').count(), 1);
+      assert.equal(await pc.locator('#hmvQrHomeRow > #dongBoCard').count(), 1);
+      assert.equal(await pc.locator('#settings #dongBoCard').count(), 0);
+      await pc.evaluate(() => openView('settings')); await pc.click('#dongBoLoiTat [data-db="goto"]'); await pc.waitForTimeout(300);
+      assert.equal(await pc.evaluate(() => document.getElementById('dashboard').classList.contains('active')), true);
+      const a = await pc.locator('#hmvQrHomeRow > .hmv-qr-inline').boundingBox(), b = await pc.locator('#dongBoCard').boundingBox();
+      assert.ok(b.x >= a.x + a.width - 2 && b.y < a.y + a.height && a.y < b.y + b.height, 'hai ô phải nằm cạnh nhau trên máy tính: ' + JSON.stringify([a, b]));
+    });
+    await check('máy tính: Trang chủ có thẻ Đồng bộ; bấm “Tạo mã ghép” → hiện QR và mã 26 ký tự, dữ liệu lên máy chủ', async () => {
+      await pc.evaluate(() => openView('dashboard'));
       await pc.click('#dongBoCard [data-db="create"]');
       await pc.waitForSelector('#dongBoCard .db-qr svg', { timeout: 15000 });
       code = await pc.evaluate(() => HmvDongBo.state().code); assert.equal(code.length, 26);
@@ -118,7 +127,7 @@ const vault = new Map(); let calls = 0;
       assert.equal([...vault.values()][0].rev, before);
     });
     await check('gõ sai mã ghép → báo lỗi, không ghép', async () => {
-      const p3 = await mk(390); await p3.goto(url); await ready(p3); await p3.evaluate(() => openView('settings'));
+      const p3 = await mk(390); await p3.goto(url); await ready(p3); await p3.evaluate(() => openView('dashboard'));
       await p3.fill('#dbCodeInput', 'ABC'); await p3.click('#dongBoCard [data-db="join"]');
       assert.match(await p3.locator('#dbStatus').textContent(), /Mã ghép không đúng/);
       await p3.fill('#dbCodeInput', 'AAAAA-AAAAA-AAAAA-AAAAA-AAAAA-A'); await p3.click('#dongBoCard [data-db="join"]');
@@ -127,7 +136,7 @@ const vault = new Map(); let calls = 0;
       await p3.screenshot({ path: '/tmp/db-p3.png' });
     });
     await check('“Ngừng đồng bộ trên máy này” → dữ liệu trên máy giữ nguyên, thẻ về trạng thái chưa ghép', async () => {
-      await phone.evaluate(() => openView('settings')); await phone.waitForTimeout(200);
+      await phone.evaluate(() => openView('dashboard')); await phone.waitForTimeout(200);
       await phone.screenshot({ path: '/tmp/db-phone.png', fullPage: false });
       await phone.click('#dongBoCard [data-db="stop"]');
       assert.equal(await phone.evaluate(() => HmvDongBo.state()), null);

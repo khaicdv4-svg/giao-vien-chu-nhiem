@@ -3,6 +3,9 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.72 (08/12/2026)
+- Thẻ Đồng bộ máy tính – điện thoại chuyển ra cuối Trang chủ, nằm cạnh mã QR "Quét để trải nghiệm". Trong Cài đặt còn nút "Mở thẻ Đồng bộ" dẫn tới đó.
+
 ## 2.71 (05/12/2026)
 - Danh sách trò chơi dùng chung: trò mới tự hiện ở Trang chủ, Thư viện trò chơi và nút Chơi ngay của Kho câu hỏi.
 

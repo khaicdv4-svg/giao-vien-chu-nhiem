@@ -20,6 +20,7 @@ Cập nhật lần cuối: 05/12/2026, bản 2.71.
 - [x] Trợ lý AI trên bản web, mỗi người tự dán khóa Gemini của mình (2.10)
 - [x] Lấy bài từ PPCT Hub làm nguồn soạn câu hỏi, đăng nhập bằng Gmail giáo viên, tổ trưởng duyệt Gmail (2.46 đến 2.55)
 - [x] Đồng bộ máy tính và điện thoại bằng mã QR, dữ liệu mã hóa trên máy (05/12/2026)
+- [x] Đưa thẻ Đồng bộ ra cuối Trang chủ, cạnh mã QR của app (08/12/2026)
 - [x] Đếm lượt dùng app theo ngày, ẩn danh (2.63)
 - [x] Điện thoại: xếp gọn nút và thẻ lọc (2.69)
 

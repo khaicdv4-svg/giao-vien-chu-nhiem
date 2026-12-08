@@ -259,7 +259,7 @@
   function unpair() { if (timer) win.clearInterval(timer); timer = 0; state = null; keys = null; saveState(); setStatus('', ''); renderCard(); }
   function linkFor(code) { return win.location.origin + win.location.pathname + '#ghep=' + code; }
 
-  /* ---------- Giao diện: thẻ trong Cài đặt ---------- */
+  /* ---------- Giao diện: thẻ ở cuối Trang chủ ---------- */
   function loadScript(src, globalName) {
     if (win[globalName]) return Promise.resolve(win[globalName]);
     return new Promise(function (resolve, reject) { var s = doc.createElement('script'); s.src = src; s.onload = function () { win[globalName] ? resolve(win[globalName]) : reject(Error('Không tải được ' + src)); }; s.onerror = function () { reject(Error('Không tải được thư viện. Kiểm tra mạng rồi thử lại.')); }; doc.head.appendChild(s); });
@@ -293,7 +293,7 @@
     var code = state.code;
     box.innerHTML = '<p class="db-sub">Đang tạo mã…</p>';
     qrSvg(linkFor(code)).then(function (svg) {
-      box.innerHTML = '<div class="db-qr"><div class="db-qr-img">' + svg + '</div><div><p><b>Cách ghép máy khác:</b></p><ol><li>Mở camera điện thoại, quét mã này rồi chạm vào đường link hiện ra.</li><li>Nếu đang dùng app cài trên màn hình chính: mở app, vào <b>Cài đặt → Đồng bộ → Quét mã QR</b>.</li><li>Hoặc gõ mã ghép: <code class="db-codetext">' + esc(prettyCode(code)) + '</code></li></ol><p class="db-warn">Giữ kín mã này: ai có mã đều xem và sửa được dữ liệu. Nên chép mã cất vào nơi an toàn để dùng khi đổi máy.</p></div></div>';
+      box.innerHTML = '<div class="db-qr"><div class="db-qr-img">' + svg + '</div><div><p><b>Cách ghép máy khác:</b></p><ol><li>Mở camera điện thoại, quét mã này rồi chạm vào đường link hiện ra.</li><li>Nếu đang dùng app cài trên màn hình chính: mở app, kéo xuống cuối <b>Trang chủ</b>, bấm <b>Quét mã QR</b>.</li><li>Hoặc gõ mã ghép: <code class="db-codetext">' + esc(prettyCode(code)) + '</code></li></ol><p class="db-warn">Giữ kín mã này: ai có mã đều xem và sửa được dữ liệu. Nên chép mã cất vào nơi an toàn để dùng khi đổi máy.</p></div></div>';
     }).catch(function (e) { box.innerHTML = '<p class="db-status bad">' + esc(e.message) + '</p><p>Mã ghép: <code class="db-codetext">' + esc(prettyCode(code)) + '</code></p>'; });
   }
   function scan() {
@@ -325,7 +325,7 @@
     if (state && state.code === toB32(fromB32(code))) { toast('Máy này đã ghép với kho này rồi.'); return; }
     var msg = 'Ghép máy này với kho đồng bộ?\n\nKho câu hỏi, danh sách học sinh và điểm sẽ được lấy từ kho chung. Những gì chỉ có trên máy này vẫn được giữ và gửi lên.' + (state && state.code ? '\n\nMáy này đang ghép với một kho khác; kho cũ sẽ ngừng đồng bộ.' : '');
     if (!win.confirm(msg)) return;
-    if (typeof win.openView === 'function') { try { win.openView('settings'); } catch (e) {} }
+    goToCard();
     setStatus('Đang ghép…', 'busy');
     pair(code, false).then(function () { toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.'); }).catch(function (e) { setStatus(e.message, 'bad'); toast(e.message); });
   }
@@ -335,22 +335,46 @@
     if (a === 'create') { b.disabled = true; setStatus('Đang tạo kho đồng bộ…', 'busy'); create().then(function () { toast('Đã tạo mã ghép. Dùng điện thoại quét mã QR.'); var box = doc.getElementById('dbQrBox'); if (box) showQr(box); }).catch(function (err) { setStatus(err.message, 'bad'); }).finally(function () { b.disabled = false; }); }
     else if (a === 'join') { var v = (doc.getElementById('dbCodeInput') || {}).value || ''; var c = codeFromText(v); if (!c) { setStatus('Mã ghép không đúng. Mã có 26 ký tự chữ và số.', 'bad'); return; } confirmJoin(c); }
     else if (a === 'scan') scan();
+    else if (a === 'goto') goToCard();
     else if (a === 'now') syncOnce();
     else if (a === 'show') { var box2 = doc.getElementById('dbQrBox'); if (box2) { if (box2.innerHTML) box2.innerHTML = ''; else showQr(box2); } }
     else if (a === 'stop') { if (win.confirm('Ngừng đồng bộ trên máy này?\n\nDữ liệu đang có trên máy vẫn giữ nguyên. Các máy khác vẫn tiếp tục dùng chung kho.')) { unpair(); toast('Đã ngừng đồng bộ trên máy này.'); } }
   }
+  /* 2.72: thẻ Đồng bộ nằm ở cuối Trang chủ, cạnh mã QR "Quét để trải nghiệm" (khung #hmvQrHomeRow
+     do qr-experiences.js tạo). Cài đặt chỉ còn lối tắt. Không có khung đó thì đặt lại trong Cài đặt như cũ. */
   function mountCard() {
-    if (card()) return;
-    var host = doc.getElementById('settings'); if (!host) return;
-    var c = doc.createElement('div'); c.id = 'dongBoCard'; c.className = 'card db-card';
+    var row = doc.getElementById('hmvQrHomeRow'), c = card();
+    if (c && (!row || row.contains(c))) { mountShortcut(); return; }
+    if (c && row) { row.appendChild(c); c.className = 'db-card db-home'; mountShortcut(); return; }
+    c = doc.createElement('div'); c.id = 'dongBoCard';
+    if (row) { c.className = 'db-card db-home'; row.appendChild(c); }
+    else {
+      var host = doc.getElementById('settings'); if (!host) return;
+      c.className = 'card db-card';
+      var title = host.querySelector(':scope > .page-title');
+      if (title) title.insertAdjacentElement('afterend', c); else host.insertBefore(c, host.firstChild);
+    }
+    renderCard(); mountShortcut();
+  }
+  function mountShortcut() {
+    var c = card(), host = doc.getElementById('settings'), old = doc.getElementById('dongBoLoiTat');
+    if (!c || !host || host.contains(c)) { if (old) old.remove(); return; }
+    if (old) return;
+    var s = doc.createElement('div'); s.id = 'dongBoLoiTat'; s.className = 'card db-card';
+    s.innerHTML = '<h3>🔗 Đồng bộ máy tính – điện thoại</h3><p class="db-sub">Mã QR ghép điện thoại nay nằm ở cuối <b>Trang chủ</b>, cạnh mã “Quét để trải nghiệm”.</p><div class="db-actions"><button class="btn color" data-db="goto">Mở thẻ Đồng bộ</button></div>';
     var title = host.querySelector(':scope > .page-title');
-    if (title) title.insertAdjacentElement('afterend', c); else host.insertBefore(c, host.firstChild);
-    renderCard();
+    if (title) title.insertAdjacentElement('afterend', s); else host.insertBefore(s, host.firstChild);
+  }
+  function goToCard() {
+    var c = card(), view = c && c.closest('.view');
+    if (typeof win.openView === 'function') { try { win.openView(view && view.id ? view.id : 'settings'); } catch (e) {} }
+    win.setTimeout(function () { var x = card(); if (x && x.scrollIntoView) x.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 150);
   }
 
   function install() {
     var go = function () {
       mountCard(); doc.addEventListener('click', onClick);
+      win.addEventListener('hmv-qr-home-ready', mountCard);
       var link = codeFromText(win.location.hash);
       if (link && /#ghep=/.test(win.location.hash)) { try { win.history.replaceState(null, '', win.location.pathname + win.location.search); } catch (e) {} }
       loadConfig().then(function (c) {
