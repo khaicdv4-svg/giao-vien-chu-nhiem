@@ -6,6 +6,12 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.72 – Thẻ Đồng bộ ra Trang chủ (08/12/2026)
+- qr-experiences.js: khung "Trải nghiệm HỌC MÀ VUI" có thêm `#hmvQrHomeRow` (flex, xuống dòng trên điện thoại) chứa ô QR của app; tạo xong phát sự kiện `hmv-qr-home-ready`.
+- dong-bo.js: `mountCard()` đặt `#dongBoCard` (class `db-card db-home`) vào `#hmvQrHomeRow`; nghe `hmv-qr-home-ready` để gắn lại nếu Trang chủ vẽ lại. Không có khung đó thì đặt trong Cài đặt như cũ. Cài đặt còn thẻ lối tắt `#dongBoLoiTat` (nút `data-db="goto"`). Ghép bằng link `#ghep=` giờ mở Trang chủ và cuộn tới thẻ.
+- Mã QR ghép vẫn chỉ hiện khi bấm "Tạo mã ghép" / "Hiện mã QR" (mã bí mật, không để lộ khi chiếu màn hình).
+- CSS `.db-home` trong ban-chinh.css, `.hmv-qr-home-row` trong qr-experiences.css. Kiểm thử `kiem-thu/dong-bo-qr.cjs` 14/14 (thêm bài kiểm vị trí cạnh nhau + lối tắt).
+
 ## 0q. Bản 2.59 – Hiệu ứng vui nhộn Chế độ giấy (che-do-giay.js, phần "Hiệu ứng vui nhộn")
 - Nhận thẻ: ô học sinh nảy lên, tung biểu tượng ✨, thẻ tên bay vào vòng đếm, tiếng "bíp" cao dần; mốc nửa lớp / cả lớp có băng rôn (+ tiếng cổ vũ cheer.mp3 khi đủ lớp).
 - Chốt đáp án: đáp án đúng phát sáng, danh sách bạn đúng hiện lần lượt; ≥80% đúng: băng rôn "Xuất sắc", pháo giấy, tiếng đúng + cổ vũ; 50–80%: "Giỏi lắm"; <50%: "Cùng xem lại nhé" (không chê).

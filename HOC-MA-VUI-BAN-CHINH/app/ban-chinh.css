@@ -1172,6 +1172,10 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 }
 /* 2.70 – Đồng bộ máy tính – điện thoại bằng mã QR */
 .db-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 2.72: thẻ Đồng bộ ở cuối Trang chủ, cạnh mã QR của app */
+.db-home{flex:1 1 380px;max-width:620px;text-align:left;background:#fff;border:2px solid #6848ef;border-radius:18px;padding:14px 16px;color:#17324d}
+.db-home h3{margin:0 0 6px;font-size:17px}
+.db-home .db-sub{font-size:14px}
 .db-on{font-size:12px;padding:2px 10px;border-radius:999px;background:#dcfce7;color:#166534}
 .db-sub{color:var(--muted,#64748b);line-height:1.55;margin:4px 0 10px}
 .db-steps{display:grid;grid-template-columns:1fr 1fr;gap:12px}
