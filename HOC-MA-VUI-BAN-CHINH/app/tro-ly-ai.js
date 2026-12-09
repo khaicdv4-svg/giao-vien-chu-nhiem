@@ -299,9 +299,12 @@
   }
   /* 2.74 · Dùng chung cho trò chơi (Bảng con thông minh): soạn nhanh và lưu bộ vào Kho mà không mở trang Trợ lý AI. */
   function quickQuestions(f) {
-    var map = [], g = { grade: String(f.grade || gradeNow()), subject: f.subject || 'Toán', topic: mask(String(f.topic || '').trim().slice(0, 200), map), count: Math.max(1, Math.min(20, parseInt(f.count, 10) || 5)), kind: f.kind || 'ABCD', level: f.level || 'ALL', source: '', images: 0, focus: f.focus || '' };
+    /* f.sgk = { images: [{ mime, data }], note, focus } – trang SGK lấy từ PPCT Hub (2.76). */
+    var pics = f.sgk && Array.isArray(f.sgk.images) ? f.sgk.images.slice(0, 8) : [];
+    var map = [], g = { grade: String(f.grade || gradeNow()), subject: f.subject || 'Toán', topic: mask(String(f.topic || '').trim().slice(0, 200), map), count: Math.max(1, Math.min(20, parseInt(f.count, 10) || 5)), kind: f.kind || 'ABCD', level: f.level || 'ALL', source: '', images: pics.length, sgk: pics.length ? { note: f.sgk.note || 'bài đã chọn' } : null, focus: [f.sgk && f.sgk.focus, f.focus].filter(Boolean).join('\n') };
     if (!g.topic) return Promise.reject(fail('NO_TOPIC', 'Hãy nhập bài hoặc chủ đề cần soạn câu hỏi.'));
-    return generate({ system: Q_SYSTEM, contents: [{ role: 'user', parts: [{ text: questionPrompt(g) }] }], json: true, schema: Q_SCHEMA, temperature: 0.5, thinking: 'low', maxOutputTokens: Math.min(16000, 2500 + g.count * 450), timeoutMs: 90000 })
+    var parts = [{ text: questionPrompt(g) }]; pics.forEach(function (im) { parts.push({ inlineData: { mimeType: im.mime || 'image/jpeg', data: im.data } }); });
+    return generate({ system: Q_SYSTEM, contents: [{ role: 'user', parts: parts }], json: true, schema: Q_SCHEMA, temperature: 0.5, thinking: 'low', maxOutputTokens: Math.min(16000, 2500 + g.count * 450), timeoutMs: 90000 })
       .then(function (r) {
         var res = normalizeQuestions(parseJson(unmask(r.text, map)));
         if (!res.list.length) throw fail('BAD_OUTPUT', 'AI trả về kết quả không dùng được. Hãy bấm soạn lại, hoặc giảm số câu.');

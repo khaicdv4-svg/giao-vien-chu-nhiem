@@ -7,7 +7,7 @@
   var chosen = null;
   var currentGame = '';
   var sourceTab = 'type';
-  var aiBusy = false;
+  var aiBusy = false, sgk = null;
   var bankSet = '';
   var bankFilter = { grade: 'ALL', subject: 'ALL', kind: 'ALL', query: '' };
 
@@ -240,6 +240,29 @@
   var LETTERS = ['A', 'B', 'C', 'D'];
   function tfOnly(t) { return t === 'head-tilt' || t === 'magic-hand'; }
   function workGrade() { var g = document.getElementById('workspaceGrade'); return g && /^[1-5]$/.test(g.value) ? 'Lớp ' + g.value : 'Lớp 4'; }
+  var SUBJ = ['Toán', 'Tiếng Việt', 'Khoa học', 'Lịch sử và Địa lí', 'Đạo đức', 'Tự nhiên và Xã hội', 'Tin học', 'Công nghệ', 'Tiếng Anh', 'Âm nhạc', 'Mĩ thuật', 'Giáo dục thể chất', 'Hoạt động trải nghiệm'];
+  function subjectOptions() { var l = (window.hmvTroLyAI && window.hmvTroLyAI.subjects) || SUBJ; return l.map(function (x) { return '<option' + (x === 'Toán' ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+  function paintSgk() {
+    var c = document.getElementById('c6PpctChip'), b = document.getElementById('c6Ppct'); if (!c) return;
+    if (b) b.textContent = sgk ? '🔄 Chọn tiết khác' : '📚 Chọn tiết từ PPCT Hub';
+    if (!sgk) { c.className = 'c6-ppct-chip'; c.textContent = 'Lấy lớp, môn, tên bài theo phân phối chương trình; đăng nhập kho thì AI đọc thêm trang SGK.'; return; }
+    c.className = 'c6-ppct-chip on'; c.innerHTML = '✓ Tiết từ PPCT Hub' + (sgk.images.length ? ' · ' + sgk.images.length + ' trang SGK gửi kèm cho AI' : ' (chưa có trang SGK, AI soạn theo tên tiết)') + ' <button type="button" class="c6-x" id="c6PpctX" title="Bỏ tiết đã chọn" aria-label="Bỏ tiết đã chọn">✕</button>';
+  }
+  function dropSgk() { if (sgk) { sgk = null; paintSgk(); } }
+  function openPpct() {
+    var H = window.hmvPpctHub; if (!H || typeof H.open !== 'function') { status('Chưa tải được phần PPCT Hub. Hãy tải lại trang.', true); return; }
+    var m = meta();
+    H.open({ grade: String(m.grade).replace(/^Lớp\s*/i, ''), subject: m.subject, onUse: function (list, info) {
+      var f = info && info.form || {}, g = document.getElementById('c6Grade'), sb = document.getElementById('c6Subject'), tp = document.getElementById('c6Topic');
+      if (g && f.grade) g.value = 'Lớp ' + f.grade;
+      if (sb && f.subject) { if (!Array.prototype.some.call(sb.options, function (o) { return o.value === f.subject; })) sb.insertAdjacentHTML('beforeend', '<option>' + esc(f.subject) + '</option>'); sb.value = f.subject; }
+      if (tp && f.topic) tp.value = f.topic;
+      sgk = { images: (list || []).slice(0, 8), note: info && info.note || f.topic || '', focus: info && info.focus || '', topic: f.topic || '' };
+      paintSgk();
+      if (sourceTab === 'ai') aiNote('Đã chọn tiết "' + (f.topic || '') + '". Chọn số câu rồi bấm ✨ Soạn câu hỏi.', false);
+      else status('Đã điền lớp, môn, bài theo PPCT Hub. Sang thẻ 🤖 AI soạn giúp để AI soạn theo tiết này.', false);
+    } });
+  }
   function typePane() {
     var tf = tfOnly(currentGame);
     return '<section class="c6-pane" data-pane="type" hidden><p>Gõ câu hỏi, các phương án, chọn đáp án đúng rồi bấm <b>Enter</b> (hoặc ＋ Thêm câu). Câu thêm hiện ở phần xem trước bên dưới, sửa được.</p>'
@@ -250,8 +273,8 @@
   }
   function aiPane() {
     var tf = tfOnly(currentGame), A = window.hmvTroLyAI;
-    return '<section class="c6-pane" data-pane="ai" hidden><p>Điền <b>Lớp, Môn, Bài/chủ đề</b> ở trên, chọn số câu rồi bấm Soạn. AI soạn theo Chương trình 2018; thầy cô xem lại trước khi chơi. Cần khóa Gemini (Trợ lý AI › Kết nối AI).</p>'
-      + '<div class="c6-qt"><label class="c6-qt-kind">Dạng<select id="c6AiKind"><option value="ABCD"' + (tf ? ' disabled' : ' selected') + '>A–B–C–D</option><option value="TRUEFALSE"' + (tf ? ' selected' : '') + '>Đúng / Sai</option><option value="MIX"' + (tf || currentGame === 'millionaire' ? ' disabled' : '') + '>Trộn A–D và Đúng/Sai</option></select></label>'
+    return '<section class="c6-pane" data-pane="ai" hidden><p>Bấm <b>📚 Chọn tiết từ PPCT Hub</b> ở trên (hoặc tự điền Lớp, Môn, Bài), chọn số câu rồi bấm Soạn. AI soạn theo Chương trình 2018; thầy cô xem lại trước khi chơi. Cần khóa Gemini (Trợ lý AI › Kết nối AI).</p>'
+      + '<div class="c6-qt c6-ai-row"><label class="c6-qt-kind">Dạng<select id="c6AiKind"><option value="ABCD"' + (tf ? ' disabled' : ' selected') + '>A–B–C–D</option><option value="TRUEFALSE"' + (tf ? ' selected' : '') + '>Đúng / Sai</option><option value="MIX"' + (tf || currentGame === 'millionaire' ? ' disabled' : '') + '>Trộn A–D và Đúng/Sai</option></select></label>'
       + '<label class="c6-qt-kind">Số câu<select id="c6AiCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>'
       + '<button type="button" class="btn color" id="c6AiGo"' + (A && A.quickQuestions ? '' : ' disabled') + '>✨ Soạn câu hỏi</button></div><p id="c6AiNote" class="c6-status"></p></section>';
   }
@@ -282,10 +305,10 @@
   function runAi() {
     var A = window.hmvTroLyAI; if (aiBusy) return;
     if (!A || typeof A.quickQuestions !== 'function') { aiNote('App chưa tải xong Trợ lý AI. Hãy tải lại trang.', true); return; }
-    var m = meta(); if (!m.topic || m.topic === 'Lượt chơi nhanh') { aiNote('Hãy gõ Bài/chủ đề ở ô phía trên, ví dụ "Nhân với số có hai chữ số".', true); var tp = document.getElementById('c6Topic'); if (tp) { tp.focus(); tp.select(); } return; }
+    var m = meta(); if (!m.topic || m.topic === 'Lượt chơi nhanh') { aiNote('Hãy bấm 📚 Chọn tiết từ PPCT Hub, hoặc gõ Bài/chủ đề ở ô phía trên.', true); var tp = document.getElementById('c6Topic'); if (tp) { tp.focus(); tp.select(); } return; }
     var kind = document.getElementById('c6AiKind').value, n = document.getElementById('c6AiCount').value, btn = document.getElementById('c6AiGo');
-    aiBusy = true; if (btn) { btn.disabled = true; btn.textContent = '⏳ AI đang soạn…'; } aiNote('AI đang soạn ' + n + ' câu cho ' + gameName(currentGame) + '… (thường mất 10–40 giây)');
-    A.quickQuestions({ grade: String(m.grade).replace(/^Lớp\s*/i, ''), subject: m.subject, topic: m.topic, count: n, kind: kind, level: 'ALL', focus: 'Câu hỏi chiếu lên màn hình trong trò chơi "' + gameName(currentGame) + '" cho cả lớp: ngắn, rõ, đọc là hiểu ngay.' })
+    aiBusy = true; if (btn) { btn.disabled = true; btn.textContent = '⏳ AI đang soạn…'; } aiNote('AI đang soạn ' + n + ' câu cho ' + gameName(currentGame) + (sgk && sgk.images.length ? ', đọc kèm ' + sgk.images.length + ' trang SGK' : '') + '… (thường mất 10–40 giây)');
+    A.quickQuestions({ grade: String(m.grade).replace(/^Lớp\s*/i, ''), subject: m.subject, topic: m.topic, count: n, kind: kind, level: 'ALL', sgk: sgk, focus: 'Câu hỏi chiếu lên màn hình trong trò chơi "' + gameName(currentGame) + '" cho cả lớp: ngắn, rõ, đọc là hiểu ngay.' })
       .then(function (res) {
         var add = res.list.map(function (d, i) { return normalize({ text: d.text, answers: d.answers, correct: d.correct, kind: d.kind, level: d.level, explanation: d.explanation }, draft.length + i, m); });
         draft = draft.concat(add); renderPreview();
@@ -295,7 +318,12 @@
       .then(function () { aiBusy = false; var b = document.getElementById('c6AiGo'); if (b) { b.disabled = false; b.textContent = '✨ Soạn câu hỏi'; } });
   }
   function wireQuick(modal) {
+    sgk = null;
     var g = modal.querySelector('#c6Grade'); if (g) g.value = workGrade();
+    modal.querySelector('#c6Ppct').onclick = openPpct;
+    modal.querySelector('.c6-ppct').addEventListener('click', function (e) { if (e.target.id === 'c6PpctX') dropSgk(); });
+    ['c6Grade', 'c6Subject'].forEach(function (id) { var e = modal.querySelector('#' + id); if (e) e.addEventListener('change', dropSgk); });
+    var tp = modal.querySelector('#c6Topic'); if (tp) tp.addEventListener('input', function () { if (sgk && tp.value.trim() !== sgk.topic) dropSgk(); });
     fillKey();
     var k = modal.querySelector('#c6QKind'); if (k) k.onchange = fillKey;
     modal.querySelector('#c6QAdd').onclick = addTyped;
@@ -306,6 +334,8 @@
     sourceTab = name;
     document.querySelectorAll('.c6-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
     document.querySelectorAll('.c6-pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+    /* 2.76: thẻ Chọn từ Kho đã có bộ lọc Lớp/Môn riêng – ẩn hàng Lớp/Môn/Bài chung cho khỏi trùng. */
+    var mt = document.querySelector('#c6QuestionModal .c6-meta'); if (mt) mt.hidden = name === 'bank';
     if (name === 'bank') bankOptions();
   }
   function open() {
@@ -313,7 +343,7 @@
     var old = document.getElementById('c6QuestionModal'); if (old) old.remove(); draft = [];
     chosen = null;
     var modal = document.createElement('div'); modal.id = 'c6QuestionModal'; modal.className = 'c6-overlay';
-    modal.innerHTML = '<section class="c6-card" role="dialog" aria-modal="true" aria-labelledby="c6Title"><header class="c6-head"><div><h2 id="c6Title">🧩 Câu hỏi cho lượt chơi</h2><p>' + esc(gameName(currentGame)) + ' · câu hỏi không phù hợp sẽ được báo rõ</p></div><button class="btn soft" data-close>Đóng</button></header><nav class="c6-tabs"><button class="c6-tab active" data-tab="type">✍ Gõ nhanh</button><button class="c6-tab" data-tab="ai">🤖 AI soạn giúp</button><button class="c6-tab" data-tab="paste">📋 Dán câu hỏi</button><button class="c6-tab" data-tab="file">⬆ Tải tệp</button><button class="c6-tab" data-tab="bank">📚 Chọn từ Kho</button></nav><div class="c6-meta"><label>Lớp<select id="c6Grade"><option>Lớp 1</option><option>Lớp 2</option><option>Lớp 3</option><option selected>Lớp 4</option><option>Lớp 5</option></select></label><label>Môn<input id="c6Subject" value="Toán"></label><label>Bài/chủ đề<input id="c6Topic" value="Lượt chơi nhanh"></label></div>' + typePane() + aiPane() + '<section class="c6-pane" data-pane="paste" hidden><p>Hỗ trợ câu hỏi A–D, Đúng/Sai và “Dạng: Giáo viên chấm”. Mỗi câu bắt đầu bằng “Câu 1:”. Đáp án không rõ sẽ không được tự đoán.</p><textarea id="c6Paste" placeholder="Câu 1: 3 + 2 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số 12 là số chẵn.&#10;Đáp án: Đúng"></textarea><button class="btn color" id="c6Parse">Xem trước và kiểm tra</button></section><section class="c6-pane" data-pane="file" hidden><p>Đọc trực tiếp offline: TXT, CSV, JSON. XLSX, DOCX và PDF chưa được kiểm chứng offline trong gói này; hãy xuất sang TXT/CSV để tránh phụ thuộc CDN.</p><input id="c6File" type="file" accept=".txt,.csv,.json,.xlsx,.docx,.pdf,text/plain,text/csv,application/json"><input type="hidden" id="c6FileExt" value="txt"><button class="btn color" id="c6ParseFile">Đọc và xem trước</button><p id="c6FileNote" class="c6-status"></p></section><section class="c6-pane" data-pane="bank" hidden><div id="c6BankList"></div></section><div id="c6Preview" class="c6-preview"><p>Dán nội dung hoặc chọn câu trong Kho để bắt đầu.</p></div><footer class="c6-foot"><span id="c6Status" class="c6-status">Chưa lưu. Bản gốc trong Kho không bị sửa.</span><label class="c6-save-choice"><input id="c6SaveToBank" type="checkbox"> Khi chơi ngay, lưu luôn thành bộ mới trong Kho (không ghi đè bộ cũ)</label><button class="btn soft" id="c6UseThis">Dùng cho lượt này</button><button class="btn soft" id="c6SaveBank">Lưu bộ vào Kho</button><button class="btn color" id="c6SavePlay">▶ Chơi ngay</button></footer></section>';
+    modal.innerHTML = '<section class="c6-card" role="dialog" aria-modal="true" aria-labelledby="c6Title"><header class="c6-head"><div><h2 id="c6Title">🧩 Câu hỏi cho lượt chơi</h2><p>' + esc(gameName(currentGame)) + ' · câu hỏi không phù hợp sẽ được báo rõ</p></div><button class="btn soft" data-close>Đóng</button></header><nav class="c6-tabs"><button class="c6-tab active" data-tab="type">✍ Gõ nhanh</button><button class="c6-tab" data-tab="ai">🤖 AI soạn giúp</button><button class="c6-tab" data-tab="paste">📋 Dán câu hỏi</button><button class="c6-tab" data-tab="file">⬆ Tải tệp</button><button class="c6-tab" data-tab="bank">📚 Chọn từ Kho</button></nav><div class="c6-meta"><label>Lớp<select id="c6Grade"><option>Lớp 1</option><option>Lớp 2</option><option>Lớp 3</option><option selected>Lớp 4</option><option>Lớp 5</option></select></label><label>Môn<select id="c6Subject">' + subjectOptions() + '</select></label><label>Bài/chủ đề<input id="c6Topic" value="Lượt chơi nhanh"></label><div class="c6-ppct"><button type="button" class="btn color" id="c6Ppct">📚 Chọn tiết từ PPCT Hub</button><span id="c6PpctChip" class="c6-ppct-chip">Lấy lớp, môn, tên bài theo phân phối chương trình; đăng nhập kho thì AI đọc thêm trang SGK.</span></div></div>' + typePane() + aiPane() + '<section class="c6-pane" data-pane="paste" hidden><p>Hỗ trợ câu hỏi A–D, Đúng/Sai và “Dạng: Giáo viên chấm”. Mỗi câu bắt đầu bằng “Câu 1:”. Đáp án không rõ sẽ không được tự đoán.</p><textarea id="c6Paste" placeholder="Câu 1: 3 + 2 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số 12 là số chẵn.&#10;Đáp án: Đúng"></textarea><button class="btn color" id="c6Parse">Xem trước và kiểm tra</button></section><section class="c6-pane" data-pane="file" hidden><p>Đọc trực tiếp offline: TXT, CSV, JSON. XLSX, DOCX và PDF chưa được kiểm chứng offline trong gói này; hãy xuất sang TXT/CSV để tránh phụ thuộc CDN.</p><input id="c6File" type="file" accept=".txt,.csv,.json,.xlsx,.docx,.pdf,text/plain,text/csv,application/json"><input type="hidden" id="c6FileExt" value="txt"><button class="btn color" id="c6ParseFile">Đọc và xem trước</button><p id="c6FileNote" class="c6-status"></p></section><section class="c6-pane" data-pane="bank" hidden><div id="c6BankList"></div></section><div id="c6Preview" class="c6-preview"><p>Dán nội dung hoặc chọn câu trong Kho để bắt đầu.</p></div><footer class="c6-foot"><span id="c6Status" class="c6-status">Chưa lưu. Bản gốc trong Kho không bị sửa.</span><label class="c6-save-choice"><input id="c6SaveToBank" type="checkbox"> Khi chơi ngay, lưu luôn thành bộ mới trong Kho (không ghi đè bộ cũ)</label><button class="btn soft" id="c6UseThis">Dùng cho lượt này</button><button class="btn soft" id="c6SaveBank">Lưu bộ vào Kho</button><button class="btn color" id="c6SavePlay">▶ Chơi ngay</button></footer></section>';
     document.body.appendChild(modal);
     modal.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { openTab(b.dataset.tab); }; });
     modal.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = close; });
@@ -366,7 +396,7 @@
     var root = document.getElementById('games'); if (root) observer.observe(root, { childList: true, subtree: true });
     gear();
     if (window.questionBankSets && !Array.isArray(window.questionBankSets)) window.questionBankSets = [];
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('c6QuestionModal')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('c6QuestionModal') && !document.getElementById('phModal')) close(); });
   }
   window.hmvC6PlayBankSet = function (type, setId, ids) {
     var set = setById(setId);
