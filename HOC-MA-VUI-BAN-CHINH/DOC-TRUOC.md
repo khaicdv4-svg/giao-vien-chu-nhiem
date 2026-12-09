@@ -6,6 +6,14 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.75 – Tạo câu hỏi nhanh cho mọi trò (09/12/2026)
+- Chỗ chung là hộp "🧩 Câu hỏi cho lượt chơi" của `question-quick-stage6.js` (nút "⚙ Câu hỏi" trên mọi trò). Thêm hai thẻ đứng đầu: `type` (Gõ nhanh: `#c6QKind`, `#c6QText`, `#c6QOpt0–3`, `#c6QKey`, `#c6QAdd`, Enter trong ô là thêm) và `ai` (`#c6AiKind` ABCD/TRUEFALSE/MIX, `#c6AiCount`, `#c6AiGo`, `#c6AiNote`). Câu tạo ra đẩy vào `draft` rồi `renderPreview()` như câu dán, nên vẫn qua `errors(q, game)` và luồng `#c6UseThis` / `#c6SavePlay` / `#c6SaveBank` sẵn có.
+- AI gọi `hmvTroLyAI.quickQuestions` (2.74), lấy Lớp/Môn/Bài từ `#c6Grade/#c6Subject/#c6Topic`; Bài để mặc định "Lượt chơi nhanh" thì nhắc gõ bài. Quiz Nghiêng Đầu, Bàn tay phép thuật mặc định Đúng/Sai (khóa A–D); Chinh phục khóa "Trộn". Lỗi khóa thì có nút "🔑 Kết nối Gemini" mở `hmvTroLyAI.open('setup')`.
+- Thẻ mặc định đổi từ "Dán câu hỏi" sang "Gõ nhanh"; thẻ lần trước vẫn được nhớ trong phiên. `#c6Grade` lấy theo khối đang chọn. Nút "Lưu và chơi ngay" đổi chữ thành "▶ Chơi ngay" (đúng hành vi: chỉ lưu Kho khi tích ô).
+- `window.hmvC6Open(tab)` mở hộp ở thẻ chỉ định. `chon-bo-cau-hoi.js`: chân hộp "📚 Chọn bộ câu hỏi" có nút `data-pick-quick` "⚡ Tạo câu hỏi nhanh" (chỉ hiện khi đang mở đúng trò đó).
+- CSS `.c6-qt*` trong `question-quick-stage6.css`, có cỡ 700px và 430px.
+- Kiểm thử: `kiem-thu/tao-cau-nhanh-moi-tro.cjs` 19/19 (12 trò dùng Kho: gõ 2 câu → Chơi ngay → trò dùng đúng câu, không tự ghi Kho; AI giả; lưu Kho khi tích; nút trong hộp chọn bộ; 390px). `t-hai-chieu` PASS, `tro-choi-chung` 6/6, `them-cau-hoi` 9/9, `bang-con-tao-cau` 12/12, `luu-lop-6-nhom` 13/13.
+
 ## Bản 2.74 – Bảng con: tạo câu hỏi nhanh ngay trong trò chơi (09/12/2026)
 - `bang-con.js`: khung Câu hỏi của màn hình thiết lập vẽ bằng `qBoxHtml()`, hai thẻ "✍ Gõ nhanh" (`newRowHtml()`, ô `#bkNewQ`, `#bkNewA` hoặc `#bkNewA0–3` + `#bkNewC` khi kiểu A–D) và "🤖 AI soạn giúp" (`#bkAiGrade/Subject/Topic/Count`, lưu trong `cfg.ai` của khóa `hmv_bang_con_cfg`). Câu tạo ra ghi vào `cfg.own` theo đúng dạng dòng cũ (`Câu | Đáp án`, `Câu | A | B | C | D | chữ`), nên `source()` và ô "Dán nhiều câu" (giờ nằm trong `<details>`) dùng chung. Dấu `|` trong câu được đổi thành `/`.
 - Khi có câu tự tạo, `begin()` chơi hết các câu đó, không cắt theo "Số câu" (Số câu chỉ áp dụng cho bộ trong Kho).
