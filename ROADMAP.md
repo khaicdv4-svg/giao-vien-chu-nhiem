@@ -27,6 +27,8 @@ Cập nhật lần cuối: 09/12/2026, bản 2.77.
 - [x] Bảng con thông minh: tạo câu hỏi nhanh ngay trong trò chơi (gõ tay hoặc AI soạn), chơi ngay, lưu vào Kho (2.74)
 - [x] Mọi trò chơi dùng Kho: tạo câu hỏi nhanh (gõ tay hoặc AI soạn) ở nút ⚙ Câu hỏi, chơi ngay, lưu Kho tùy chọn (2.75)
 - [x] Hộp ⚙ Câu hỏi gọn lại (bỏ trùng Lớp/Môn), chọn tiết từ PPCT Hub cho AI soạn câu hỏi trong trò chơi (2.77)
+- [x] Hỗ trợ giáo viên Tiếng Anh: AI soạn câu theo Global Success, đọc to giọng Anh, Bảng con chấm chính tả, bộ mẫu lớp 3–5 (2.76)
+- [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
 Còn phải làm:
 

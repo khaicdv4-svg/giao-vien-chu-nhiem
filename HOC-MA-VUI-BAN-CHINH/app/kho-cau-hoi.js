@@ -318,7 +318,9 @@
       try { done = !!win.localStorage.getItem(flag); } catch (e) {}
       if (done && !force) return Promise.resolve(0);
       var db = win.audioDB; if (!db || !db.objectStoreNames.contains('questionSets')) return Promise.reject(new Error('Kho lưu trữ chưa sẵn sàng'));
-      var missing = demo.sets.filter(function (s) { return !byId(s.id); }).map(function (s) { var copy = JSON.parse(JSON.stringify(s)), now = new Date().toISOString(); copy.createdAt = copy.updatedAt = now; return copy; });
+      /* 2.76: máy đã nạp bộ mẫu bản trước thì chỉ nạp thêm bộ mới của bản này (since); bộ cũ thầy cô đã xóa không tự hiện lại. */
+      var prev = 0; if (!force) for (var v = demo.version - 1; v >= 1 && !prev; v--) { try { if (win.localStorage.getItem('hmv_demo_sets_v' + v)) prev = v; } catch (e) {} }
+      var missing = demo.sets.filter(function (s) { return !byId(s.id) && (force || !prev || (Number(s.since) || 1) > prev); }).map(function (s) { var copy = JSON.parse(JSON.stringify(s)), now = new Date().toISOString(); copy.createdAt = copy.updatedAt = now; return copy; });
       return new Promise(function (resolve, reject) {
         if (!missing.length) { try { win.localStorage.setItem(flag, '1'); } catch (e) {} resolve(0); return; }
         var tx = db.transaction('questionSets', 'readwrite'); missing.forEach(function (s) { tx.objectStore('questionSets').put(s); });
