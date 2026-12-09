@@ -1,5 +1,7 @@
 /* BAN-CHINH 1.0 · Bộ câu hỏi mẫu Toán lớp 1–5: 7 dạng × 20 câu (mỗi lớp 4 câu mỗi dạng).
  * Phiên bản 2 (21/10/2026): thêm 5 bộ Đạo đức lớp 1–5, mỗi bộ 10 câu A–B–C–D (mau-8 … mau-12).
+ * Phiên bản 3 (09/12/2026): thêm 3 bộ Tiếng Anh lớp 3, 4, 5 (Global Success, Unit 1–5), mỗi bộ 10 câu A–B–C–D (mau-13 … mau-15).
+ *   Máy đã nạp bộ mẫu bản cũ chỉ được nạp thêm các bộ mới (since: 3); bộ cũ thầy cô đã xóa không tự hiện lại.
  * Kho câu hỏi nạp các bộ này một lần ở lần chạy đầu; xóa rồi thì không tự nạp lại (dùng nút "Nạp bộ câu hỏi mẫu").
  * Mỗi dòng dữ liệu: [lớp, chủ đề, nội dung, ...]. Đáp án đã được kiểm tra bằng máy trong bộ kiểm thử.
  */
@@ -245,7 +247,50 @@
     });
     var name = 'Mẫu · Đạo đức lớp ' + lop + ' · ' + topic;
     var s = makeSet(7 + lop, 'dao-duc-lop-' + lop, name, '10 câu A–B–C–D. Dùng cho mọi trò chơi trắc nghiệm.', qs);
-    s.grade = 'Lớp ' + lop; s.subject = 'Đạo đức'; s.topic = topic; s.lesson = topic; return s;
+    s.grade = 'Lớp ' + lop; s.subject = 'Đạo đức'; s.topic = topic; s.lesson = topic; s.since = 2; return s;
+  }
+
+  /* Tiếng Anh lớp 3–5 (sách Tiếng Anh Global Success, học kì I, Unit 1–5) – 10 câu A–B–C–D mỗi lớp.
+     [lớp, chủ đề, câu hỏi, [A, B, C, D], vị trí đáp án đúng (0 = A)] */
+  var TIENG_ANH = [
+    [3, 'Unit 1 – Hello', 'A: Hello, I\'m Nam. B: ___, Nam. I\'m Mai.', ['Hi', 'Bye', 'Sorry', 'Thanks'], 0],
+    [3, 'Unit 1 – Hello', 'How are you? – I\'m ___, thank you.', ['five', 'fine', 'nine', 'name'], 1],
+    [3, 'Unit 2 – Our names', 'What\'s your ___? – My name\'s Linh.', ['old', 'fine', 'name', 'hello'], 2],
+    [3, 'Unit 2 – Our names', 'How old are you? – I\'m ___ years old.', ['fine', 'name', 'hello', 'eight'], 3],
+    [3, 'Unit 3 – Our friends', 'Who\'s ___? – It\'s Mary.', ['that', 'what', 'how', 'fine'], 0],
+    [3, 'Unit 3 – Our friends', 'Is this Ben? – Yes, ___ is.', ['I', 'it', 'you', 'am'], 1],
+    [3, 'Unit 4 – Our bodies', 'Odd one out (từ khác loại):', ['eye', 'nose', 'school', 'hand'], 2],
+    [3, 'Unit 4 – Our bodies', 'Open your ___, please.', ['name', 'old', 'fine', 'mouth'], 3],
+    [3, 'Unit 5 – My hobbies', 'What\'s your hobby? – I like ___.', ['singing', 'sing', 'sings', 'sang'], 0],
+    [3, 'Unit 5 – My hobbies', 'Chọn chữ cái còn thiếu: sw_mming', ['e', 'i', 'a', 'o'], 1],
+    [4, 'Unit 1 – My friends', 'Where are you from? – I\'m from ___.', ['Japan', 'Japanese', 'fine', 'ten'], 0],
+    [4, 'Unit 1 – My friends', 'What nationality are you? – I\'m ___.', ['Viet Nam', 'Vietnamese', 'from', 'nine'], 1],
+    [4, 'Unit 2 – Time and daily routines', 'What time is it? – It\'s seven ___.', ['clock', 'time', 'o\'clock', 'hour'], 2],
+    [4, 'Unit 2 – Time and daily routines', 'I get ___ at six o\'clock.', ['on', 'in', 'at', 'up'], 3],
+    [4, 'Unit 3 – My week', 'What day is it today? – It\'s ___.', ['Monday', 'May', 'morning', 'nine'], 0],
+    [4, 'Unit 3 – My week', 'Choose the missing letter: W_dnesday', ['a', 'e', 'i', 'o'], 1],
+    [4, 'Unit 4 – My birthday party', 'When\'s your birthday? – It\'s in ___.', ['Sunday', 'morning', 'May', 'ten'], 2],
+    [4, 'Unit 4 – My birthday party', 'Odd one out:', ['chips', 'grapes', 'juice', 'Monday'], 3],
+    [4, 'Unit 5 – Things we can do', 'Can you ride a bike? – Yes, I ___.', ['can', 'can\'t', 'do', 'am'], 0],
+    [4, 'Unit 5 – Things we can do', 'She can ___ the piano.', ['plays', 'play', 'playing', 'ride'], 1],
+    [5, 'Unit 1 – All about me', 'What\'s your favourite ___? – It\'s blue.', ['colour', 'food', 'animal', 'sport'], 0],
+    [5, 'Unit 1 – All about me', 'I\'m Mai. I\'m in ___ 5A.', ['home', 'class', 'house', 'street'], 1],
+    [5, 'Unit 2 – Our homes', 'Where do you live? – I live in a ___ in the city.', ['teacher', 'Monday', 'flat', 'bike'], 2],
+    [5, 'Unit 2 – Our homes', 'What\'s your address? – It\'s 25 Le Loi ___.', ['City', 'Class', 'Home', 'Street'], 3],
+    [5, 'Unit 3 – My foreign friends', 'What\'s he like? – He\'s ___.', ['friendly', 'Japan', 'nine', 'address'], 0],
+    [5, 'Unit 3 – My foreign friends', 'Where is she from? – She\'s from ___.', ['Australian', 'Australia', 'friendly', 'Monday'], 1],
+    [5, 'Unit 4 – Our free-time activities', 'What do you do ___ your free time?', ['on', 'at', 'in', 'of'], 2],
+    [5, 'Unit 4 – Our free-time activities', 'I often ___ to music in my free time.', ['watch', 'play', 'read', 'listen'], 3],
+    [5, 'Unit 5 – My future job', 'What would you like to be in the future? – I\'d like to be a ___.', ['teacher', 'school', 'teach', 'teaching'], 0],
+    [5, 'Unit 5 – My future job', 'Why would you like to be a doctor? – Because I\'d like to ___ sick people.', ['helps', 'help', 'helping', 'helped'], 1]
+  ];
+  function makeEnglishSet(lop) {
+    var qs = TIENG_ANH.filter(function (r) { return r[0] === lop; }).map(function (r, i) {
+      var q = choice(base('mau-ta' + lop + '-' + (i + 1), r, 'ABCD'), r[3], [r[4]]); q.subject = 'Tiếng Anh'; return q;
+    });
+    var topic = 'Global Success · Unit 1–5', name = 'Mẫu · Tiếng Anh lớp ' + lop + ' · ' + topic;
+    var s = makeSet(10 + lop, 'tieng-anh-lop-' + lop, name, '10 câu A–B–C–D theo sách Tiếng Anh ' + lop + ' Global Success, học kì I. Dùng cho mọi trò chơi trắc nghiệm.', qs);
+    s.grade = 'Lớp ' + lop; s.subject = 'Tiếng Anh'; s.topic = topic; s.lesson = topic; s.since = 3; return s;
   }
 
   var sets = [
@@ -260,10 +305,13 @@
     makeDaoDucSet(2, "Quê hương, thầy cô, bạn bè"),
     makeDaoDucSet(3, "Tổ quốc, cộng đồng, ham học hỏi"),
     makeDaoDucSet(4, "Biết ơn người lao động, cảm thông giúp đỡ"),
-    makeDaoDucSet(5, "Biết ơn, tôn trọng khác biệt, vượt khó")
+    makeDaoDucSet(5, "Biết ơn, tôn trọng khác biệt, vượt khó"),
+    makeEnglishSet(3),
+    makeEnglishSet(4),
+    makeEnglishSet(5)
   ];
 
-  var api = { version: 2, sets: sets };
+  var api = { version: 3, sets: sets };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.HMV_DEMO = api;
 })(typeof window !== 'undefined' ? window : null);

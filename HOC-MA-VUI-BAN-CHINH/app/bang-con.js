@@ -33,7 +33,7 @@
     if (!text || !ans) return null;
     if (/^(đúng|sai|true|false)$/i.test(ans) && Array.isArray(q.answers) && q.answers.length === 2) text += ' (viết Đúng hoặc Sai)';
     var opts = Array.isArray(q.answers) && q.answers.length >= 2 && q.answers.length <= 4 && Number.isInteger(Number(q.correct)) ? q.answers.map(String) : null;
-    return { text: text, answer: ans, image: q.image || q.img || '', options: opts, correct: opts ? Number(q.correct) : -1 };
+    return { text: text, answer: ans, image: q.image || q.img || '', options: opts, correct: opts ? Number(q.correct) : -1, subject: String(q.subject || '') };
   }
   function ownList() {
     return String(cfg.own || '').split(/\r?\n/).map(function (l) {
@@ -165,6 +165,15 @@
   }
 
   /* ---------- AI đọc bảng con ---------- */
+  /* 2.76: câu tiếng Anh thì chấm đúng chính tả. Nhận ra nhờ môn của câu, hoặc câu và đáp án đều không có chữ có dấu tiếng Việt. */
+  var VN_CHAR = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  function isEnglishQ(q) {
+    if (!q) return false;
+    if (/^ti[eế]ng anh$/i.test(String(q.subject || '').trim())) return true;
+    var a = String(q.answer || ''), t = String(q.text || '');
+    return !VN_CHAR.test(a) && !VN_CHAR.test(t) && /[A-Za-z]{2,}/.test(a) && !/^(true|false)$/i.test(a.trim());
+  }
+  var EN_RULE = 'Đây là câu môn Tiếng Anh: "ok" chỉ là true khi học sinh viết đúng chính tả tiếng Anh từng chữ cái (sai, thiếu hoặc thừa một chữ cái là sai; với câu nhiều từ phải đủ từ và đúng thứ tự); không phân biệt chữ hoa, chữ thường; bỏ qua dấu chấm, dấu phẩy ở cuối. Đọc kĩ nét chữ trẻ em dễ nhầm như a/o, n/h, u/v, i/l, e/c; chữ khó đọc thì để "sure" là false thay vì đoán.\n';
   function askAi(dataUrl, q) {
     var f = win.hmvAiFetch || win.fetch;
     var list = S.roster.map(function (s) { return s.no + '. ' + s.name; }).join('\n');
@@ -174,10 +183,11 @@
       schema: { type: 'ARRAY', items: { type: 'OBJECT', properties: { no: { type: 'INTEGER' }, read: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, sure: { type: 'BOOLEAN' } }, required: ['no', 'read', 'ok', 'sure'] } },
       contents: [{ role: 'user', parts: [
         { text: 'Ảnh chụp học sinh giơ bảng con. Mỗi bảng có SỐ THẺ của học sinh ở góc trên (có thể khoanh tròn) và câu trả lời viết to ở giữa.\n'
+          + (!abcd() && isEnglishQ(q) ? EN_RULE : '')
           + (abcd() ? 'Học sinh chỉ viết MỘT chữ cái in hoa A, B, C hoặc D. "read" chỉ ghi đúng một chữ cái đó (nếu không phải A–D thì ghi nguyên văn). Chú ý phân biệt B với 8, D với O/0, C với G.\nĐáp án đúng: ' + LET[q.correct] + '\n' : 'Câu hỏi: ' + q.text + '\nĐáp án đúng: ' + q.answer + '\n')
           + '\nDanh sách học sinh (số thẻ. tên):\n' + list + '\n\n'
           + 'Với mỗi bảng con nhìn thấy, trả về một phần tử: "no" là số thẻ đọc được (nếu không có số mà có tên thì dùng số thẻ của tên đó); "read" là câu trả lời đọc được, ghi đúng như học sinh viết; '
-          + '"ok" là true nếu câu trả lời đúng ý đáp án (chấp nhận cách viết tương đương như 7 và bảy, khác hoa thường, thiếu dấu câu; với phép tính phải đúng kết quả); "sure" là false nếu chữ mờ, bị che hoặc không chắc số thẻ. '
+          + '"ok" là true nếu câu trả lời đúng ý đáp án' + (!abcd() && isEnglishQ(q) ? ' theo quy tắc chấm tiếng Anh ở trên' : '') + ' (chấp nhận cách viết tương đương như 7 và bảy, khác hoa thường, thiếu dấu câu; với phép tính phải đúng kết quả); "sure" là false nếu chữ mờ, bị che hoặc không chắc số thẻ. '
           + 'Bỏ qua bảng không đọc được số thẻ lẫn tên. Không bịa thêm học sinh không có trong ảnh.' },
         { inlineData: { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] } }
       ] }]
@@ -643,5 +653,5 @@
   function redraw() { try { if (!game().type && typeof win.renderGames === 'function' && doc.querySelector('#games .game-library')) win.renderGames(); } catch (e) {} decorate(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', redraw); else setTimeout(redraw, 0);
 
-  win.hmvBangCon = { state: function () { return S; }, addPhoto: addPhoto, toggle: toggle, ownList: ownList };
+  win.hmvBangCon = { _isEnglishQ: isEnglishQ, state: function () { return S; }, addPhoto: addPhoto, toggle: toggle, ownList: ownList };
 })();

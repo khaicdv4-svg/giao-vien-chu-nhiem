@@ -8,6 +8,8 @@
  * - Khi đang đọc, nhạc nền của trò chơi tự nhỏ lại (window.hmvDuck) rồi trở về như cũ.
  * - 2.4: đọc thẳng nội dung câu hỏi (không lời dẫn); "Chờ đọc xong mới tính giờ": trong lúc máy đọc, đồng hồ và việc tự chuyển câu
  *   của trò chơi tạm chờ (window.hmvHold); nút bánh răng cạnh nút loa mở nhanh tốc độ đọc và các lựa chọn.
+ * - 2.76: câu tiếng Anh (môn Tiếng Anh) được đọc bằng giọng tiếng Anh của máy nếu có; phần tiếng Việt trong cùng câu
+ *   (ví dụ "Chọn từ đúng:") vẫn đọc giọng Việt. Máy không có giọng Anh thì đọc như cũ. Giọng AI Gemini tự đọc được cả hai.
  */
 (function (win) {
   'use strict';
@@ -34,7 +36,7 @@
   ];
 
   var cfg = load();
-  var S = { state: 'idle', token: 0, engine: '', audio: null, url: '', utter: [], watch: 0, last: null, lastText: '', autoTimer: 0, tryNote: '', mem: {}, voices: [], scanTimer: 0, gameRead: false, holdTimer: 0, pop: null };
+  var S = { state: 'idle', token: 0, engine: '', audio: null, url: '', utter: [], watch: 0, last: null, lastText: '', autoTimer: 0, tryNote: '', mem: {}, voices: [], en: null, scanTimer: 0, gameRead: false, holdTimer: 0, pop: null };
 
   function load() {
     var d = { engine: 'auto', voice: '', aiVoice: 'Kore', rate: 0.95, answers: true, auto: true, autoWelcome: true, wait: true }, s = null;
@@ -85,6 +87,47 @@
     s = s.replace(/=/g, ' bằng ');
     return s.replace(/\s+/g, ' ').replace(/\s+([,.;:?!])/g, '$1').trim();
   }
+  /* ---------- 2.76 · Nhận ra câu tiếng Anh ---------- */
+  var VN_CHAR = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  var NOT_EN = /^(?:km|hm|dam|dm|cm|mm|m|kg|hg|dag|g|ml|l|x|sai|ba|an|lan|hoa|nam|mai|con|em|anh)$/i;
+  function enWords(t) { return (String(t).match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).filter(function (w) { return !NOT_EN.test(w); }); }
+  /* Chắc là tiếng Anh: không có chữ có dấu tiếng Việt và có ít nhất 2 từ tiếng Anh (bỏ qua đơn vị đo như cm, kg). */
+  function isEn(t) { return !VN_CHAR.test(t) && enWords(t).length >= 2; }
+  /* Đoạn ngắn (một từ) trong câu hỏi tiếng Anh: không dấu và có một từ từ 2 chữ cái trở lên. */
+  function looksEn(t) { return !VN_CHAR.test(t) && enWords(t).some(function (w) { return w.length >= 2; }); }
+  function sayEn(t) {
+    return String(t == null ? '' : t).replace(/[​﻿]/g, '').replace(/…+|\.{3,}|_{2,}/g, ' ... ').replace(/\s+/g, ' ').replace(/\s+([,;:?!])/g, '$1').trim();
+  }
+  /* Tách chữ thành các đoạn theo dấu câu, gán ngôn ngữ cho từng đoạn, gộp đoạn liền nhau cùng ngôn ngữ. */
+  function runs(text, ctxEn) {
+    var raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim(); if (!raw) return [];
+    var bits = raw.match(/[^:.?!;"“”]+[:.?!;"“”]*\s*/g) || [raw], out = [];
+    bits.forEach(function (b) {
+      var lang = isEn(b) || (ctxEn && looksEn(b)) ? 'en' : (VN_CHAR.test(b) || /[A-Za-z]/.test(b)) ? 'vi' : '';
+      out.push({ lang: lang, raw: b });
+    });
+    out.forEach(function (r, i) { if (!r.lang) r.lang = (out[i - 1] && out[i - 1].lang) || (ctxEn ? 'en' : 'vi'); });   /* đoạn chỉ có số, dấu: theo đoạn trước */
+    var merged = [];
+    out.forEach(function (r) { var last = merged[merged.length - 1]; if (last && last.lang === r.lang) last.raw += r.raw; else merged.push({ lang: r.lang, raw: r.raw }); });
+    return merged.map(function (r) { return { lang: r.lang, text: r.lang === 'en' ? sayEn(r.raw) : say(r.raw) }; }).filter(function (r) { return r.text; });
+  }
+  function hasEn(list) { return list.some(function (r) { return r.lang === 'en'; }); }
+  function end(t, re) { return t + (re.test(t) ? '' : '.'); }
+  /* Các đoạn để đọc của một câu hỏi: câu hỏi rồi từng phương án. Câu không có tiếng Anh thì giống hệt cách đọc cũ. */
+  function plan(c) {
+    var q = runs(c.text, false), ctx = hasEn(q), out = [];
+    if (ctx) q = runs(c.text, true);   /* câu có tiếng Anh: đoạn ngắn như "Mr." cũng đọc giọng Anh */
+    if (!q.length) return out;
+    q[q.length - 1].text = end(q[q.length - 1].text, /[.?!:]$/); out = out.concat(q);
+    if (cfg.answers) answersOf(c).forEach(function (a) {
+      var r = /^(đúng|sai)$/i.test(a.text.trim()) ? [{ lang: 'vi', text: say(a.text) }] : runs(a.text, ctx); if (!r.length) return;
+      r[r.length - 1].text = end(r[r.length - 1].text, /[.?!]$/);
+      if (a.letter) r[0].text = a.letter + ', ' + r[0].text;
+      out = out.concat(r);
+    });
+    return out;
+  }
+
   /* Không đo bố cục (tránh làm chậm trò chơi): chỉ xét màn hình đang mở và thuộc tính hidden. */
   function visible(el) { if (!el || !el.isConnected || el.closest('[hidden]')) return false; var v = el.closest('.view'); return !v || v.classList.contains('active'); }
   function ownText(el) { var s = ''; Array.prototype.forEach.call(el.childNodes, function (n) { if (n.nodeType === 1 && (n.classList.contains('hmv-dt-btn') || n.classList.contains('hmv-dt-gear'))) return; s += n.textContent; }); return s.replace(/\s+/g, ' ').trim(); }
@@ -109,12 +152,14 @@
     return out;
   }
   function build(c) {
+    var p = plan(c); if (hasEn(p)) return p.map(function (r) { return r.text; }).join(' ');   /* 2.76: có tiếng Anh thì không đổi "+", "…" thành lời tiếng Việt trong phần tiếng Anh */
     var q = say(c.text), parts = [q + (/[.?!:]$/.test(q) ? '' : '.')];   /* đọc thẳng nội dung câu hỏi, không thêm lời dẫn */
     if (cfg.answers) answersOf(c).forEach(function (a) { var t = say(a.text); parts.push((a.letter ? a.letter + ', ' : '') + t + (/[.?!]$/.test(t) ? '' : '.')); });
     return parts.join(' ');
   }
   /* 2.58: tách thành 2 đoạn (câu hỏi | các đáp án) để giọng AI tạo song song – câu hỏi ngắn nên có tiếng sớm hơn. */
   function segs(c) {
+    var p = plan(c); if (hasEn(p)) return [p.map(function (r) { return r.text; }).join(' ')];
     var q = say(c.text), a = [];
     if (cfg.answers) answersOf(c).forEach(function (x) { var t = say(x.text); a.push((x.letter ? x.letter + ', ' : '') + t + (/[.?!]$/.test(t) ? '' : '.')); });
     return [q + (/[.?!:]$/.test(q) ? '' : '.')].concat(a.length ? [a.join(' ')] : []);
@@ -126,6 +171,12 @@
   function loadVoices() {
     var sy = synth(), list = []; try { list = sy ? sy.getVoices() || [] : []; } catch (e) {}
     S.voices = Array.prototype.filter.call(list, isVi).sort(function (a, b) { var na = /natural|online/i.test(a.name) ? 0 : 1, nb = /natural|online/i.test(b.name) ? 0 : 1; return na - nb || String(a.name).localeCompare(String(b.name)); });
+    /* 2.76: giọng tiếng Anh của máy, ưu tiên Anh – Mỹ, Anh – Anh, giọng có sẵn trên máy (không cần mạng). */
+    var en = Array.prototype.filter.call(list, function (v) { return /^en([-_]|$)/i.test(v.lang || ''); }).sort(function (a, b) {
+      function rank(v) { var l = String(v.lang || '').replace('_', '-').toLowerCase(); return (l === 'en-us' ? 0 : l === 'en-gb' ? 1 : 2) * 2 + (v.localService === false ? 1 : 0); }
+      return rank(a) - rank(b) || String(a.name).localeCompare(String(b.name));
+    });
+    S.en = en[0] || null;
     return S.voices;
   }
   function voice() { var l = S.voices; if (!l.length) return null; for (var i = 0; i < l.length; i++) if (l[i].voiceURI === cfg.voice || l[i].name === cfg.voice) return l[i]; return l[0]; }
@@ -209,15 +260,20 @@
     if (cur.trim()) out.push(cur.trim());
     return out;
   }
-  function speakBrowser(text, token) {
+  function speakBrowser(text, token, rs) {
     return new Promise(function (ok, no) {
       var sy = synth(), v = voice(); if (!sy || !v) return no(fail('NO_VOICE', 'Máy chưa có giọng đọc tiếng Việt.'));
-      var list = chunks(text), left = list.length, began = false;
+      var en = S.en, list = [];
+      /* 2.76: có đoạn tiếng Anh và máy có giọng Anh thì đọc từng đoạn bằng đúng giọng; không thì đọc như cũ. */
+      if (en && rs && hasEn(rs)) rs.forEach(function (r) { chunks(r.text).forEach(function (p) { list.push({ t: p, en: r.lang === 'en' }); }); });
+      else list = chunks(text).map(function (p) { return { t: p, en: false }; });
+      var left = list.length, began = false;
       function begin() {
         if (token !== S.token) return ok(false);
         try { sy.resume(); } catch (e) {}
-        S.utter = list.map(function (part) {
-          var u = new win.SpeechSynthesisUtterance(part); u.voice = v; u.lang = v.lang || 'vi-VN'; u.rate = cfg.rate; u.pitch = 1; u.volume = 1;
+        S.utter = list.map(function (item) {
+          var part = item.t, vv = item.en ? en : v;
+          var u = new win.SpeechSynthesisUtterance(part); u.voice = vv; u.lang = vv.lang || (item.en ? 'en-US' : 'vi-VN'); u.rate = item.en ? Math.min(cfg.rate, 0.9) : cfg.rate; u.pitch = 1; u.volume = 1;
           u.onstart = function () { began = true; };
           u.onend = function () { if (token !== S.token) return; left--; if (left <= 0) ok(true); };
           u.onerror = function (ev) { if (token !== S.token) return; var why = ev && ev.error; if (why === 'interrupted' || why === 'canceled') return ok(false); no(fail('SPEECH', why === 'network' ? 'Giọng đọc này cần Internet. Hãy kiểm tra mạng hoặc chọn giọng khác.' : 'Trình duyệt không đọc được bằng giọng này.')); };
@@ -262,12 +318,12 @@
     }
     return next(true);
   }
-  function speak(text, parts) {
+  function speak(text, parts, rs) {
     halt();
     var token = S.token, eng = engine(); S.engine = eng; S.lastText = text;
     if (!text) return Promise.resolve(false);
     if (!eng) { setState('idle'); return Promise.reject(fail('NO_VOICE', 'Máy này chưa có giọng đọc tiếng Việt. Xem cách bật ở Trợ lý AI → Kết nối AI.')); }
-    var run = eng === 'ai' ? speakAi(text, token, parts) : speakBrowser(text, token).catch(function (e) {
+    var run = eng === 'ai' ? speakAi(text, token, parts) : speakBrowser(text, token, rs).catch(function (e) {
       if (token !== S.token || !aiReady()) throw e;
       halt(); token = S.token; S.engine = 'ai'; return speakAi(text, token, parts);          /* giọng của máy hỏng → thử giọng AI */
     });
@@ -275,9 +331,9 @@
   }
   function readCurrent() {
     var c = current(); if (!c) return Promise.resolve(false);
-    var text = build(c), parts = segs(c), id = c.g.id; halt(); S.gameRead = true;
+    var rs = plan(c), text = build(c), parts = segs(c), id = c.g.id; halt(); S.gameRead = true;
     /* 2.6: báo cho trò chơi biết máy đã đọc xong (Bình chọn ngón tay dùng để tự bắt đầu đếm). */
-    return speak(text, parts).catch(function (e) { toast(e.message); return false; }).then(function (done) { try { doc.dispatchEvent(new win.CustomEvent('hmv-doc-to-xong', { detail: { game: id, done: done === true } })); } catch (e) {} return done; });
+    return speak(text, parts, rs).catch(function (e) { toast(e.message); return false; }).then(function (done) { try { doc.dispatchEvent(new win.CustomEvent('hmv-doc-to-xong', { detail: { game: id, done: done === true } })); } catch (e) {} return done; });
   }
   function toggle() { if (S.state !== 'idle') { stop(); return; } readCurrent(); }
 
@@ -314,9 +370,13 @@
 
   /* ---------- Phần cài đặt (Trợ lý AI → Kết nối AI) ---------- */
   function opt(v, cur, text) { return '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(text) + '</option>'; }
+  function enNote() {
+    return S.en ? '<div class="ta-note">Câu tiếng Anh (môn Tiếng Anh) đọc bằng giọng tiếng Anh của máy: <b>' + esc(S.en.name) + '</b>.</div>'
+      : '<div class="ta-note">Máy chưa có giọng tiếng Anh nên câu tiếng Anh sẽ đọc bằng giọng tiếng Việt. Thầy cô dạy Tiếng Anh nên thêm giọng <b>English (United States)</b> trong Cài đặt Windows → Giọng nói, hoặc chọn Giọng AI Gemini.</div>';
+  }
   function statusHtml() {
     var v = voice(), ai = aiReady(), eng = engine();
-    if (eng === 'browser') return '<div class="ta-note">Đang dùng giọng tiếng Việt của máy: <b>' + esc(v.name) + '</b>' + (v.localService === false ? ' (giọng trực tuyến, cần Internet)' : ' (không cần mạng)') + '. Nút loa hiện ngay sau câu hỏi trong các trò chơi.</div>';
+    if (eng === 'browser') return '<div class="ta-note">Đang dùng giọng tiếng Việt của máy: <b>' + esc(v.name) + '</b>' + (v.localService === false ? ' (giọng trực tuyến, cần Internet)' : ' (không cần mạng)') + '. Nút loa hiện ngay sau câu hỏi trong các trò chơi.</div>' + enNote();
     if (eng === 'ai') return '<div class="ta-note">Đang dùng <b>giọng AI Gemini</b> (cần Internet). Lần đầu đọc một câu phải chờ vài giây; câu đã đọc được lưu trên máy này nên lần sau phát ngay. Nút loa hiện ngay sau câu hỏi trong các trò chơi.</div>';
     return '<div class="ta-note bad">Máy này chưa có giọng đọc tiếng Việt nên nút loa chưa hiện trong trò chơi. Có hai cách bật, chọn một:</div>'
       + '<ol class="dt-steps"><li><b>Giọng AI Gemini</b> (tự nhiên nhất, cần Internet): làm xong phần <b>Kết nối Gemini</b> ở trên là dùng được ngay.</li>'
@@ -415,7 +475,7 @@
     renderSettings: renderSettings, read: readCurrent, stop: stop, speak: speak, refresh: rerender,
     state: function () { return { state: S.state, engine: S.engine, ready: !!engine(), choice: engine(), voices: S.voices.map(function (v) { return v.name; }), lastText: S.lastText, hold: !!win.hmvHold, pop: !!S.pop, cfg: JSON.parse(JSON.stringify(cfg)) }; },
     set: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in cfg) cfg[k] = o[k]; }); save(); syncHold(); rerender(); },
-    _test: { say: say, build: function () { var c = current(); return c ? build(c) : ''; }, current: function () { var c = current(); return c ? { game: c.g.id, text: c.text, answers: answersOf(c) } : null; }, chunks: chunks, cacheCount: cacheCount }
+    _test: { say: say, runs: runs, plan: function () { var c = current(); return c ? plan(c) : []; }, en: function () { return S.en ? S.en.name : ''; }, build: function () { var c = current(); return c ? build(c) : ''; }, current: function () { var c = current(); return c ? { game: c.g.id, text: c.text, answers: answersOf(c) } : null; }, chunks: chunks, cacheCount: cacheCount }
   };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 })(window);

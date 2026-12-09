@@ -5,7 +5,7 @@ Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả t
 
 File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
 
-Cập nhật lần cuối: 09/12/2026, bản 2.75.
+Cập nhật lần cuối: 09/12/2026, bản 2.76.
 
 ## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
 
@@ -26,6 +26,8 @@ Cập nhật lần cuối: 09/12/2026, bản 2.75.
 - [x] Danh sách học sinh lưu riêng từng lớp, không mất khi mở lại app; chọn được 5–6 nhóm/đội (2.73)
 - [x] Bảng con thông minh: tạo câu hỏi nhanh ngay trong trò chơi (gõ tay hoặc AI soạn), chơi ngay, lưu vào Kho (2.74)
 - [x] Mọi trò chơi dùng Kho: tạo câu hỏi nhanh (gõ tay hoặc AI soạn) ở nút ⚙ Câu hỏi, chơi ngay, lưu Kho tùy chọn (2.75)
+- [x] Hỗ trợ giáo viên Tiếng Anh: AI soạn câu theo Global Success, đọc to giọng Anh, Bảng con chấm chính tả, bộ mẫu lớp 3–5 (2.76)
+- [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
 Còn phải làm:
 
