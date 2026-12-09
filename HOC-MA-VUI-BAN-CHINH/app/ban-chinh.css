@@ -1196,3 +1196,8 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 .db-scan header{display:flex;justify-content:space-between;align-items:center}
 .db-scan video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#000}
 @media (max-width:700px){.db-steps{grid-template-columns:1fr}.db-qr{grid-template-columns:1fr}.db-qr-img{max-width:240px;margin:auto}.db-actions{display:grid;grid-template-columns:1fr 1fr}.db-actions .db-stop{grid-column:1/-1}}
+
+/* 2.73: 5–6 đội/nhóm — ô điểm các đội nằm gọn một hàng trên máy chiếu; tên đội trong ô camera không chồng nhau. */
+html body .buzz-game .buzz-team-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
+@media (min-width:761px){html body .gift-score-row,html body .flip-score-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+html body #games .rh-zones[data-n="5"] .rh-zone-name,html body #games .rh-zones[data-n="6"] .rh-zone-name{max-width:calc(100% - 8px);padding:5px 10px;gap:5px;font-size:clamp(15px,1.45vw,24px)!important;overflow:hidden;text-overflow:ellipsis}

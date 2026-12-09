@@ -11,9 +11,9 @@
 (function () {
   'use strict';
   var doc = document, win = window, TYPE = 'raise-hand', SKEY = 'hmv_raise_hand_settings_v1';
-  var DEF = { teams: 2, names: ['Đội Đỏ', 'Đội Xanh', 'Đội Vàng', 'Đội Tím'], count: '10', answerTime: 15, openTime: 20, transfer: true, early: true, autoGo: true, control: 'camera', hold: 300, sound: true };
-  var TEAM = ['#ef4444', '#2563eb', '#eab308', '#9333ea'];
-  var cfg = Object.assign({}, DEF, read(SKEY, {})); cfg.names = (cfg.names || []).concat(DEF.names).slice(0, 4);
+  var DEF = { teams: 2, names: ['Đội Đỏ', 'Đội Xanh', 'Đội Vàng', 'Đội Tím', 'Đội Cam', 'Đội Hồng'], count: '10', answerTime: 15, openTime: 20, transfer: true, early: true, autoGo: true, control: 'camera', hold: 300, sound: true };
+  var TEAM = ['#ef4444', '#2563eb', '#eab308', '#9333ea', '#f97316', '#db2777'];
+  var cfg = Object.assign({}, DEF, read(SKEY, {})); cfg.names = (cfg.names || []).concat(DEF.names.slice((cfg.names || []).length)).slice(0, 6);
   var S = null, timer = 0, lastT = 0, stream = null, cam = 'off', camNote = '', actx = null;
 
   function read(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
@@ -25,7 +25,7 @@
   function onStage() { var g = games(); return !!(g && g.classList.contains('active') && game().type === TYPE && !doc.hidden); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   function teamName(i) { return String(cfg.names[i] || DEF.names[i]); }
-  function nTeams() { return S ? S.n : Math.max(2, Math.min(4, Number(cfg.teams) || 2)); }
+  function nTeams() { return S ? S.n : Math.max(2, Math.min(6, Number(cfg.teams) || 2)); }
   function stageEl() { return doc.getElementById('rhStage'); }
 
   /* ---------- Câu hỏi ---------- */
@@ -94,7 +94,7 @@
   }
 
   /* ---------- Nhận diện bàn tay giơ lên ---------- */
-  function clearMarks() { var box = doc.getElementById('rhMarks'); if (box) box.innerHTML = ''; if (S) S.since = [0, 0, 0, 0]; }
+  function clearMarks() { var box = doc.getElementById('rhMarks'); if (box) box.innerHTML = ''; if (S) S.since = [0, 0, 0, 0, 0, 0]; }
   function raisedOf(lm, vw, vh) {
     var size = Math.hypot((lm[9].x - lm[0].x) * vw, (lm[9].y - lm[0].y) * vh); if (size < 4) return false;
     var up = function (tip, pip) { return lm[tip].y < lm[pip].y; };
@@ -111,9 +111,9 @@
       var cx = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5, cy = (lm[0].y + lm[5].y + lm[9].y + lm[13].y + lm[17].y) / 5, mx = 1 - cx;
       return { z: Math.max(0, Math.min(n - 1, Math.floor(mx * n))), up: raisedOf(lm, vw, vh), x: ox + mx * dw, y: oy + cy * dh, top: Math.min(lm[8].y, lm[12].y) };
     });
-    var upZone = [false, false, false, false], topY = [1, 1, 1, 1];
+    var upZone = [false, false, false, false, false, false], topY = [1, 1, 1, 1, 1, 1];
     hands.forEach(function (h) { if (h.up) { upZone[h.z] = true; topY[h.z] = Math.min(topY[h.z], h.top); } });
-    for (var z = 0; z < 4; z++) S.since[z] = upZone[z] ? (S.since[z] || now) : 0;
+    for (var z = 0; z < 6; z++) S.since[z] = upZone[z] ? (S.since[z] || now) : 0;
     while (box.children.length < hands.length) { var d = doc.createElement('i'); d.className = 'rh-mark'; d.textContent = '✋'; box.appendChild(d); }
     while (box.children.length > hands.length) box.removeChild(box.lastChild);
     hands.forEach(function (h, i) { var el = box.children[i]; el.style.transform = 'translate(' + Math.round(h.x - 30) + 'px,' + Math.round(h.y - 30) + 'px)'; el.style.setProperty('--team', TEAM[h.z]); el.classList.toggle('up', h.up); });
@@ -131,7 +131,7 @@
     var src = source(); if (!src.list.length) { toast('Chưa có câu hỏi. Vào Kho câu hỏi, chọn một bộ rồi bấm Chơi ngay.'); return; }
     var list = shuffle(src.list.slice()), n = cfg.count === 'all' ? list.length : Math.min(list.length, Number(cfg.count) || 10), t = nTeams();
     stopCamera('');
-    S = { questions: list.slice(0, n), sourceName: src.name, n: t, q: 0, phase: 'ready', paused: false, score: [0, 0, 0, 0], right: [0, 0, 0, 0], claims: [0, 0, 0, 0], early: [0, 0, 0, 0], locked: [false, false, false, false], since: [0, 0, 0, 0], claimed: -1, chosen: null, countLeft: 0, openLeft: 0, ansLeft: 0, reLeft: 0, outcome: null, nextLeft: null, note: '', history: [] };
+    S = { questions: list.slice(0, n), sourceName: src.name, n: t, q: 0, phase: 'ready', paused: false, score: [0, 0, 0, 0, 0, 0], right: [0, 0, 0, 0, 0, 0], claims: [0, 0, 0, 0, 0, 0], early: [0, 0, 0, 0, 0, 0], locked: [false, false, false, false, false, false], since: [0, 0, 0, 0, 0, 0], claimed: -1, chosen: null, countLeft: 0, openLeft: 0, ansLeft: 0, reLeft: 0, outcome: null, nextLeft: null, note: '', history: [] };
     game().type = TYPE; game().started = true;
     clearInterval(timer); lastT = Date.now(); timer = setInterval(tick, 100); if (win.hmvTran) win.hmvTran.begin(TYPE, { end: function () { if (S && S.phase !== 'end') finish(); }, live: function () { return !!S && S.phase !== 'end'; }, paused: function () { return !!(S && S.paused); } });
     tone('start'); render(true);
@@ -141,7 +141,7 @@
   function go() {
     if (!S || S.phase !== 'ready' || S.paused) return;
     if (S.locked.slice(0, S.n).every(Boolean)) return;
-    S.phase = 'count'; S.countLeft = 3; S.note = ''; S.since = [0, 0, 0, 0]; tone('tick'); paint(); hint();
+    S.phase = 'count'; S.countLeft = 3; S.note = ''; S.since = [0, 0, 0, 0, 0, 0]; tone('tick'); paint(); hint();
   }
   function early(z) {
     if (!S || S.locked[z]) return;
@@ -149,7 +149,7 @@
     if (S.locked.slice(0, S.n).every(Boolean)) { S.phase = 'open'; reveal('none'); return; }
     paint();
   }
-  function open() { S.phase = 'open'; S.openLeft = Number(cfg.openTime) || 20; S.since = [0, 0, 0, 0]; tone('go'); paint(); hint(); flash('GIƠ TAY!'); }
+  function open() { S.phase = 'open'; S.openLeft = Number(cfg.openTime) || 20; S.since = [0, 0, 0, 0, 0, 0]; tone('go'); paint(); hint(); flash('GIƠ TAY!'); }
   function claim(z, how) {
     if (!S || S.phase !== 'open' || S.paused || z < 0 || z >= S.n || S.locked[z]) return;
     S.phase = 'answer'; S.claimed = z; S.claims[z]++; S.chosen = null; S.ansLeft = Number(cfg.answerTime) || 0; S.claimHow = how; S.note = '';
@@ -178,7 +178,7 @@
   function next() {
     if (!S || S.phase !== 'done') return;
     if (S.q + 1 >= S.questions.length) { finish(); return; }
-    S.q++; S.phase = 'ready'; S.claimed = -1; S.chosen = null; S.outcome = null; S.nextLeft = null; S.note = ''; S.locked = [false, false, false, false]; S.since = [0, 0, 0, 0];
+    S.q++; S.phase = 'ready'; S.claimed = -1; S.chosen = null; S.outcome = null; S.nextLeft = null; S.note = ''; S.locked = [false, false, false, false, false, false]; S.since = [0, 0, 0, 0, 0, 0];
     paint(); hint();
   }
   function finish() {
@@ -258,8 +258,8 @@
     return '<div class="bb-setup-screen rh-setup-screen"><div class="page-title"><div><h2>🙋 GIƠ TAY GIÀNH QUYỀN</h2><p>Camera nhìn thấy đội nào giơ tay trước thì đội đó được trả lời – như bấm chuông nhưng bằng tay thật.</p></div><div class="toolbar"><button class="btn soft" data-rh="back">← Thư viện</button></div></div>'
       + '<div class="bb-setup" id="rhSetup"><section class="bb-how rh-how"><ol><li><b>Mỗi đội cử một bạn đứng trước camera</b><small>Đứng đúng ô màu của đội mình trên màn hình, cách camera khoảng 1,5–2,5 mét, tay để xuống.</small></li><li><b>Nghe câu hỏi, chờ hiệu lệnh</b><small>Thầy cô bấm “Giơ tay!”, màn hình đếm 3-2-1. Giơ tay sớm là mất lượt câu đó.</small></li><li><b>“GIƠ TAY!” – giơ thẳng tay lên</b><small>Đội giơ tay trước được trả lời. Trả lời sai thì các đội còn lại được giành quyền.</small></li></ol><p class="bb-privacy">Camera chỉ dùng để tìm vị trí bàn tay ngay trên máy này. Ứng dụng không nhận diện danh tính, không lưu và không gửi hình ảnh. Không có camera vẫn chơi được: thầy cô bấm vào ô của đội giơ tay trước.</p></section>'
       + '<section class="bb-form"><p class="bb-source">' + (ok ? 'Bộ câu hỏi: <b>' + esc(src.name) + '</b> · <b>' + src.list.length + '</b> câu (mọi loại câu; câu nói thì thầy cô chấm).' : '<span class="bb-warn">Chưa có câu hỏi. Vào Kho câu hỏi, chọn một bộ rồi bấm “Chơi ngay → Giơ tay giành quyền”.</span>') + ' <button class="bb-link" type="button" data-rh="kho">Chọn bộ khác trong Kho</button></p>'
-      + '<div class="bb-grid"><label>Số đội<select id="rhTeams">' + opt(2, t, '2 đội') + opt(3, t, '3 đội') + opt(4, t, '4 đội') + '</select></label><label>Số câu<select id="rhCount">' + opt('5', cfg.count, '5 câu') + opt('10', cfg.count, '10 câu') + opt('all', cfg.count, 'Tất cả') + '</select></label>'
-      + [0, 1, 2, 3].map(function (i) { return '<label class="rh-team-name" data-i="' + i + '"' + (i < t ? '' : ' hidden') + '>Tên đội ' + (i + 1) + '<input id="rhName' + i + '" class="input" maxlength="20" value="' + esc(teamName(i)) + '"></label>'; }).join('')
+      + '<div class="bb-grid"><label>Số đội<select id="rhTeams">' + opt(2, t, '2 đội') + opt(3, t, '3 đội') + opt(4, t, '4 đội') + opt(5, t, '5 đội') + opt(6, t, '6 đội') + '</select></label><label>Số câu<select id="rhCount">' + opt('5', cfg.count, '5 câu') + opt('10', cfg.count, '10 câu') + opt('all', cfg.count, 'Tất cả') + '</select></label>'
+      + [0, 1, 2, 3, 4, 5].map(function (i) { return '<label class="rh-team-name" data-i="' + i + '"' + (i < t ? '' : ' hidden') + '>Tên đội ' + (i + 1) + '<input id="rhName' + i + '" class="input" maxlength="20" value="' + esc(teamName(i)) + '"></label>'; }).join('')
       + '<label>Thời gian trả lời<select id="rhAnswerTime">' + [0, 5, 10, 15, 20, 30, 45, 60, 90].map(function (n) { return opt(n, cfg.answerTime, n ? n + ' giây' : 'Không giới hạn'); }).join('') + '</select></label><label>Thời gian chờ giơ tay<select id="rhOpenTime">' + [10, 15, 20, 30, 45, 60, 90].map(function (n) { return opt(n, cfg.openTime, n + ' giây'); }).join('') + '</select></label>'
       + '<label>Trả lời sai<select id="rhTransfer">' + opt(1, cfg.transfer ? 1 : 0, 'Đội khác được giành quyền') + opt(0, cfg.transfer ? 1 : 0, 'Công bố đáp án') + '</select></label><label>Giơ tay trước hiệu lệnh<select id="rhEarly">' + opt(1, cfg.early ? 1 : 0, 'Mất lượt câu đó') + opt(0, cfg.early ? 1 : 0, 'Không phạt') + '</select></label>'
       + '<label>Sau khi máy đọc xong câu hỏi<select id="rhAutoGo">' + opt(1, cfg.autoGo ? 1 : 0, 'Tự đếm 3-2-1') + opt(0, cfg.autoGo ? 1 : 0, 'Chờ thầy cô bấm') + '</select></label><label>Điều khiển<select id="rhControl">' + opt('camera', cfg.control, '📷 Camera – giơ tay thật') + opt('touch', cfg.control, '🖱 Thầy cô bấm ô của đội') + '</select></label>'
@@ -288,9 +288,9 @@
   function collect() {
     var v = function (id) { var e = doc.getElementById(id); return e ? e.value : null; };
     if (v('rhTeams') === null) return;
-    cfg.teams = Math.max(2, Math.min(4, Number(v('rhTeams')) || 2)); cfg.count = v('rhCount') || '10'; cfg.answerTime = Number(v('rhAnswerTime')) || 0; cfg.openTime = Number(v('rhOpenTime')) || 20;
+    cfg.teams = Math.max(2, Math.min(6, Number(v('rhTeams')) || 2)); cfg.count = v('rhCount') || '10'; cfg.answerTime = Number(v('rhAnswerTime')) || 0; cfg.openTime = Number(v('rhOpenTime')) || 20;
     cfg.transfer = v('rhTransfer') === '1'; cfg.early = v('rhEarly') === '1'; cfg.autoGo = v('rhAutoGo') === '1'; cfg.control = v('rhControl') === 'touch' ? 'touch' : 'camera'; cfg.hold = Number(v('rhHold')) || 300; cfg.sound = v('rhSound') === '1';
-    cfg.names = [0, 1, 2, 3].map(function (i) { return String(v('rhName' + i) || '').trim() || DEF.names[i]; });
+    cfg.names = [0, 1, 2, 3, 4, 5].map(function (i) { return String(v('rhName' + i) || '').trim() || DEF.names[i]; });
     saveCfg();
   }
 
@@ -313,7 +313,7 @@
     var k = String(e.key || '').toLowerCase(); if (e.repeat) return;
     if (k === ' ') { e.preventDefault(); if (S.phase === 'ready') go(); else pause(); }
     else if (k === 'enter' && S.phase === 'done') { e.preventDefault(); next(); }
-    else if (S.phase === 'open' && /^[1-4]$/.test(k)) { e.preventDefault(); claim(Number(k) - 1, 'key'); }
+    else if (S.phase === 'open' && /^[1-6]$/.test(k)) { e.preventDefault(); claim(Number(k) - 1, 'key'); }
     else if (S.phase === 'answer' && /^[1-6]$/.test(k)) { e.preventDefault(); answer(Number(k) - 1); }
     else if (S.phase === 'answer' && /^[a-f]$/.test(k) && keyed(Q())) { e.preventDefault(); answer(k.charCodeAt(0) - 97); }
     else if (S.phase === 'answer' && !keyed(Q()) && (k === 'y' || k === 'n')) { e.preventDefault(); judge(k === 'y', 'mark'); }
@@ -333,7 +333,7 @@
     Array.prototype.forEach.call(g.querySelectorAll('.game-library-card'), function (card) {
       var h = card.querySelector('h3'); if (!h || h.textContent.trim() !== 'Giơ tay giành quyền' || card.dataset.rh) return;
       card.dataset.rh = '1'; card.classList.add('bb-card');
-      var tags = card.querySelectorAll('.game-tags span'); if (tags[0]) tags[0].textContent = '👥 2–4 đội'; if (tags[1]) tags[1].textContent = '📷 Camera AI · giơ tay thay chuông';
+      var tags = card.querySelectorAll('.game-tags span'); if (tags[0]) tags[0].textContent = '👥 2–6 đội'; if (tags[1]) tags[1].textContent = '📷 Camera AI · giơ tay thay chuông';
       var badge = doc.createElement('span'); badge.className = 'bb-new'; badge.textContent = 'Mới'; card.appendChild(badge);
       var help = Array.prototype.find.call(card.querySelectorAll('button'), function (b) { return /Hướng dẫn/.test(b.textContent); }); if (help) help.onclick = function (ev) { ev.stopPropagation(); toast('Mỗi đội một bạn đứng trong ô màu của đội. Sau hiệu lệnh “GIƠ TAY!”, đội giơ tay trước được trả lời. Không có camera thì bấm vào ô của đội.'); };
     });

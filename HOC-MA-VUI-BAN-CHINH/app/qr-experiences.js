@@ -111,7 +111,7 @@
   [['.th-wheel',items[1]],['.th-bank',items[7]]].forEach(function(pair){var tile=doc.querySelector(pair[0]);if(!tile||tile.parentElement.classList.contains('hmv-qr-tile'))return;var wrapper=doc.createElement('div');wrapper.className='hmv-qr-tile';tile.before(wrapper);wrapper.appendChild(tile);attach(wrapper,pair[1]);});
   var library=doc.querySelector('#games .game-library');
   if(library&&!Array.from(library.querySelectorAll('h3')).some(function(h){return h.textContent.trim()===items[3].title;})){
-   var race=doc.createElement('article');race.className='game-library-card';race.dataset.gameType='race';race.innerHTML='<div class="game-library-icon" aria-hidden="true">🏁</div><h3>Đường đua kiến thức</h3><p>Trả lời câu hỏi, tăng tốc về đích. Tự chấm và có nhạc nền.</p><div class="game-tags"><span>👥 2–4 đội</span><span>✓ Dùng được ngoại tuyến</span></div>';library.appendChild(race);
+   var race=doc.createElement('article');race.className='game-library-card';race.dataset.gameType='race';race.innerHTML='<div class="game-library-icon" aria-hidden="true">🏁</div><h3>Đường đua kiến thức</h3><p>Trả lời câu hỏi, tăng tốc về đích. Tự chấm và có nhạc nền.</p><div class="game-tags"><span>👥 2–6 đội</span><span>✓ Dùng được ngoại tuyến</span></div>';library.appendChild(race);
   }
   doc.querySelectorAll('#games .game-library-card').forEach(enhanceCard);
  }
