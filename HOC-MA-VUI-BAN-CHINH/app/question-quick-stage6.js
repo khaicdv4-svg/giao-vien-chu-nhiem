@@ -6,7 +6,8 @@
   var draft = [];
   var chosen = null;
   var currentGame = '';
-  var sourceTab = 'paste';
+  var sourceTab = 'type';
+  var aiBusy = false;
   var bankSet = '';
   var bankFilter = { grade: 'ALL', subject: 'ALL', kind: 'ALL', query: '' };
 
@@ -235,6 +236,72 @@
       chooseGameQuestions(selected, { setId: bankSet, ids: ids }); status('Đã chọn ' + selected.length + ' câu từ Kho cho ' + gameName(currentGame) + '.', false);
     };
   }
+  /* ---------- 2.75 · Tạo câu hỏi nhanh cho mọi trò: gõ từng câu hoặc AI soạn (dùng lại Trợ lý AI), rồi xem trước, chơi ngay, lưu Kho tùy chọn ---------- */
+  var LETTERS = ['A', 'B', 'C', 'D'];
+  function tfOnly(t) { return t === 'head-tilt' || t === 'magic-hand'; }
+  function workGrade() { var g = document.getElementById('workspaceGrade'); return g && /^[1-5]$/.test(g.value) ? 'Lớp ' + g.value : 'Lớp 4'; }
+  function typePane() {
+    var tf = tfOnly(currentGame);
+    return '<section class="c6-pane" data-pane="type" hidden><p>Gõ câu hỏi, các phương án, chọn đáp án đúng rồi bấm <b>Enter</b> (hoặc ＋ Thêm câu). Câu thêm hiện ở phần xem trước bên dưới, sửa được.</p>'
+      + '<div class="c6-qt"><label class="c6-qt-kind">Dạng<select id="c6QKind"><option value="ABCD"' + (tf ? '' : ' selected') + '>A–B–C–D</option><option value="TRUEFALSE"' + (tf ? ' selected' : '') + '>Đúng / Sai</option></select></label>'
+      + '<label class="c6-qt-text">Câu hỏi<input id="c6QText" autocomplete="off" placeholder="' + (tf ? 'Ví dụ: Số 12 là số chẵn.' : 'Ví dụ: 3 + 4 = ?') + '"></label>'
+      + '<div class="c6-qt-opts" id="c6QOpts"' + (tf ? ' hidden' : '') + '>' + LETTERS.map(function (L, i) { return '<label><b>' + L + '</b><input id="c6QOpt' + i + '" autocomplete="off" placeholder="Phương án ' + L + '"></label>'; }).join('') + '</div>'
+      + '<label class="c6-qt-key">Đáp án đúng<select id="c6QKey"></select></label><button type="button" class="btn color" id="c6QAdd">＋ Thêm câu</button></div></section>';
+  }
+  function aiPane() {
+    var tf = tfOnly(currentGame), A = window.hmvTroLyAI;
+    return '<section class="c6-pane" data-pane="ai" hidden><p>Điền <b>Lớp, Môn, Bài/chủ đề</b> ở trên, chọn số câu rồi bấm Soạn. AI soạn theo Chương trình 2018; thầy cô xem lại trước khi chơi. Cần khóa Gemini (Trợ lý AI › Kết nối AI).</p>'
+      + '<div class="c6-qt"><label class="c6-qt-kind">Dạng<select id="c6AiKind"><option value="ABCD"' + (tf ? ' disabled' : ' selected') + '>A–B–C–D</option><option value="TRUEFALSE"' + (tf ? ' selected' : '') + '>Đúng / Sai</option><option value="MIX"' + (tf || currentGame === 'millionaire' ? ' disabled' : '') + '>Trộn A–D và Đúng/Sai</option></select></label>'
+      + '<label class="c6-qt-kind">Số câu<select id="c6AiCount"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>'
+      + '<button type="button" class="btn color" id="c6AiGo"' + (A && A.quickQuestions ? '' : ' disabled') + '>✨ Soạn câu hỏi</button></div><p id="c6AiNote" class="c6-status"></p></section>';
+  }
+  function fillKey() {
+    var k = document.getElementById('c6QKind'), sel = document.getElementById('c6QKey'), opts = document.getElementById('c6QOpts'); if (!k || !sel) return;
+    var tf = k.value === 'TRUEFALSE', old = sel.value;
+    sel.innerHTML = (tf ? ['Đúng', 'Sai'] : LETTERS).map(function (L, i) { return '<option value="' + i + '">' + L + '</option>'; }).join('');
+    if (old && Number(old) < sel.options.length) sel.value = old;
+    if (opts) opts.hidden = tf;
+    var t = document.getElementById('c6QText'); if (t) t.placeholder = tf ? 'Ví dụ: Số 12 là số chẵn.' : 'Ví dụ: 3 + 4 = ?';
+  }
+  function addTyped() {
+    var val = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+    var kind = val('c6QKind') || 'ABCD', text = val('c6QText');
+    if (!text) { status('Hãy gõ câu hỏi.', true); document.getElementById('c6QText').focus(); return; }
+    var answers = kind === 'TRUEFALSE' ? ['Đúng', 'Sai'] : [0, 1, 2, 3].map(function (i) { return val('c6QOpt' + i); });
+    if (kind === 'ABCD') { var miss = answers.findIndex(function (a) { return !a; }); if (miss >= 0) { status('Hãy điền phương án ' + LETTERS[miss] + '.', true); document.getElementById('c6QOpt' + miss).focus(); return; } }
+    draft.push(normalize({ text: text, answers: answers, correct: Number(val('c6QKey')) || 0, kind: kind }, draft.length, meta()));
+    renderPreview(); status('Đã thêm câu ' + draft.length + '. Gõ tiếp câu sau, hoặc bấm ▶ Chơi ngay.', false);
+    ['c6QText', 'c6QOpt0', 'c6QOpt1', 'c6QOpt2', 'c6QOpt3'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ''; });
+    document.getElementById('c6QText').focus();
+  }
+  function aiNote(text, bad, key) {
+    var e = document.getElementById('c6AiNote'); if (!e) return;
+    e.className = 'c6-status ' + (bad ? 'bad' : ''); e.textContent = text;
+    if (key) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn soft'; b.textContent = '🔑 Kết nối Gemini'; b.style.marginLeft = '8px'; b.onclick = function () { close(); var A = window.hmvTroLyAI; if (A && A.open) A.open('setup'); }; e.appendChild(b); }
+  }
+  function runAi() {
+    var A = window.hmvTroLyAI; if (aiBusy) return;
+    if (!A || typeof A.quickQuestions !== 'function') { aiNote('App chưa tải xong Trợ lý AI. Hãy tải lại trang.', true); return; }
+    var m = meta(); if (!m.topic || m.topic === 'Lượt chơi nhanh') { aiNote('Hãy gõ Bài/chủ đề ở ô phía trên, ví dụ "Nhân với số có hai chữ số".', true); var tp = document.getElementById('c6Topic'); if (tp) { tp.focus(); tp.select(); } return; }
+    var kind = document.getElementById('c6AiKind').value, n = document.getElementById('c6AiCount').value, btn = document.getElementById('c6AiGo');
+    aiBusy = true; if (btn) { btn.disabled = true; btn.textContent = '⏳ AI đang soạn…'; } aiNote('AI đang soạn ' + n + ' câu cho ' + gameName(currentGame) + '… (thường mất 10–40 giây)');
+    A.quickQuestions({ grade: String(m.grade).replace(/^Lớp\s*/i, ''), subject: m.subject, topic: m.topic, count: n, kind: kind, level: 'ALL', focus: 'Câu hỏi chiếu lên màn hình trong trò chơi "' + gameName(currentGame) + '" cho cả lớp: ngắn, rõ, đọc là hiểu ngay.' })
+      .then(function (res) {
+        var add = res.list.map(function (d, i) { return normalize({ text: d.text, answers: d.answers, correct: d.correct, kind: d.kind, level: d.level, explanation: d.explanation }, draft.length + i, m); });
+        draft = draft.concat(add); renderPreview();
+        aiNote('AI đã soạn ' + add.length + ' câu' + (res.dropped ? ' (bỏ ' + res.dropped + ' câu sai quy cách)' : '') + ', xem bên dưới. Thầy cô kiểm tra, câu nào chưa ổn bấm "Loại câu".', false);
+      })
+      .catch(function (e) { var msg = (e && e.message) || 'AI gặp lỗi. Hãy thử lại.'; aiNote(msg, true, /KEY|configured|OLD_SERVER/i.test(String(e && e.code || '') + ' ' + msg)); })
+      .then(function () { aiBusy = false; var b = document.getElementById('c6AiGo'); if (b) { b.disabled = false; b.textContent = '✨ Soạn câu hỏi'; } });
+  }
+  function wireQuick(modal) {
+    var g = modal.querySelector('#c6Grade'); if (g) g.value = workGrade();
+    fillKey();
+    var k = modal.querySelector('#c6QKind'); if (k) k.onchange = fillKey;
+    modal.querySelector('#c6QAdd').onclick = addTyped;
+    modal.querySelector('[data-pane="type"]').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); addTyped(); } });
+    modal.querySelector('#c6AiGo').onclick = runAi;
+  }
   function openTab(name) {
     sourceTab = name;
     document.querySelectorAll('.c6-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
@@ -246,7 +313,7 @@
     var old = document.getElementById('c6QuestionModal'); if (old) old.remove(); draft = [];
     chosen = null;
     var modal = document.createElement('div'); modal.id = 'c6QuestionModal'; modal.className = 'c6-overlay';
-    modal.innerHTML = '<section class="c6-card" role="dialog" aria-modal="true" aria-labelledby="c6Title"><header class="c6-head"><div><h2 id="c6Title">🧩 Câu hỏi cho lượt chơi</h2><p>' + esc(gameName(currentGame)) + ' · câu hỏi không phù hợp sẽ được báo rõ</p></div><button class="btn soft" data-close>Đóng</button></header><nav class="c6-tabs"><button class="c6-tab active" data-tab="paste">📋 Dán câu hỏi</button><button class="c6-tab" data-tab="file">⬆ Tải tệp</button><button class="c6-tab" data-tab="bank">📚 Chọn từ Kho</button></nav><div class="c6-meta"><label>Lớp<select id="c6Grade"><option>Lớp 1</option><option>Lớp 2</option><option>Lớp 3</option><option selected>Lớp 4</option><option>Lớp 5</option></select></label><label>Môn<input id="c6Subject" value="Toán"></label><label>Bài/chủ đề<input id="c6Topic" value="Lượt chơi nhanh"></label></div><section class="c6-pane" data-pane="paste"><p>Hỗ trợ câu hỏi A–D, Đúng/Sai và “Dạng: Giáo viên chấm”. Mỗi câu bắt đầu bằng “Câu 1:”. Đáp án không rõ sẽ không được tự đoán.</p><textarea id="c6Paste" placeholder="Câu 1: 3 + 2 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số 12 là số chẵn.&#10;Đáp án: Đúng"></textarea><button class="btn color" id="c6Parse">Xem trước và kiểm tra</button></section><section class="c6-pane" data-pane="file" hidden><p>Đọc trực tiếp offline: TXT, CSV, JSON. XLSX, DOCX và PDF chưa được kiểm chứng offline trong gói này; hãy xuất sang TXT/CSV để tránh phụ thuộc CDN.</p><input id="c6File" type="file" accept=".txt,.csv,.json,.xlsx,.docx,.pdf,text/plain,text/csv,application/json"><input type="hidden" id="c6FileExt" value="txt"><button class="btn color" id="c6ParseFile">Đọc và xem trước</button><p id="c6FileNote" class="c6-status"></p></section><section class="c6-pane" data-pane="bank" hidden><div id="c6BankList"></div></section><div id="c6Preview" class="c6-preview"><p>Dán nội dung hoặc chọn câu trong Kho để bắt đầu.</p></div><footer class="c6-foot"><span id="c6Status" class="c6-status">Chưa lưu. Bản gốc trong Kho không bị sửa.</span><label class="c6-save-choice"><input id="c6SaveToBank" type="checkbox"> Lưu thành bộ mới trong Kho (không ghi đè bộ cũ)</label><button class="btn soft" id="c6UseThis">Dùng cho lượt này</button><button class="btn soft" id="c6SaveBank">Lưu bộ vào Kho</button><button class="btn color" id="c6SavePlay">Lưu và chơi ngay</button></footer></section>';
+    modal.innerHTML = '<section class="c6-card" role="dialog" aria-modal="true" aria-labelledby="c6Title"><header class="c6-head"><div><h2 id="c6Title">🧩 Câu hỏi cho lượt chơi</h2><p>' + esc(gameName(currentGame)) + ' · câu hỏi không phù hợp sẽ được báo rõ</p></div><button class="btn soft" data-close>Đóng</button></header><nav class="c6-tabs"><button class="c6-tab active" data-tab="type">✍ Gõ nhanh</button><button class="c6-tab" data-tab="ai">🤖 AI soạn giúp</button><button class="c6-tab" data-tab="paste">📋 Dán câu hỏi</button><button class="c6-tab" data-tab="file">⬆ Tải tệp</button><button class="c6-tab" data-tab="bank">📚 Chọn từ Kho</button></nav><div class="c6-meta"><label>Lớp<select id="c6Grade"><option>Lớp 1</option><option>Lớp 2</option><option>Lớp 3</option><option selected>Lớp 4</option><option>Lớp 5</option></select></label><label>Môn<input id="c6Subject" value="Toán"></label><label>Bài/chủ đề<input id="c6Topic" value="Lượt chơi nhanh"></label></div>' + typePane() + aiPane() + '<section class="c6-pane" data-pane="paste" hidden><p>Hỗ trợ câu hỏi A–D, Đúng/Sai và “Dạng: Giáo viên chấm”. Mỗi câu bắt đầu bằng “Câu 1:”. Đáp án không rõ sẽ không được tự đoán.</p><textarea id="c6Paste" placeholder="Câu 1: 3 + 2 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số 12 là số chẵn.&#10;Đáp án: Đúng"></textarea><button class="btn color" id="c6Parse">Xem trước và kiểm tra</button></section><section class="c6-pane" data-pane="file" hidden><p>Đọc trực tiếp offline: TXT, CSV, JSON. XLSX, DOCX và PDF chưa được kiểm chứng offline trong gói này; hãy xuất sang TXT/CSV để tránh phụ thuộc CDN.</p><input id="c6File" type="file" accept=".txt,.csv,.json,.xlsx,.docx,.pdf,text/plain,text/csv,application/json"><input type="hidden" id="c6FileExt" value="txt"><button class="btn color" id="c6ParseFile">Đọc và xem trước</button><p id="c6FileNote" class="c6-status"></p></section><section class="c6-pane" data-pane="bank" hidden><div id="c6BankList"></div></section><div id="c6Preview" class="c6-preview"><p>Dán nội dung hoặc chọn câu trong Kho để bắt đầu.</p></div><footer class="c6-foot"><span id="c6Status" class="c6-status">Chưa lưu. Bản gốc trong Kho không bị sửa.</span><label class="c6-save-choice"><input id="c6SaveToBank" type="checkbox"> Khi chơi ngay, lưu luôn thành bộ mới trong Kho (không ghi đè bộ cũ)</label><button class="btn soft" id="c6UseThis">Dùng cho lượt này</button><button class="btn soft" id="c6SaveBank">Lưu bộ vào Kho</button><button class="btn color" id="c6SavePlay">▶ Chơi ngay</button></footer></section>';
     document.body.appendChild(modal);
     modal.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { openTab(b.dataset.tab); }; });
     modal.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = close; });
@@ -261,6 +328,7 @@
       if (modal.querySelector('#c6SaveToBank').checked) saveSet(q, true).then(close).catch(function () {});
       else { if (!chooseGameQuestions(q, null)) return; startNow(); }
     };
+    wireQuick(modal);
     openTab(sourceTab);
   }
   function close() { var m = document.getElementById('c6QuestionModal'); if (m) m.remove(); }
@@ -343,6 +411,7 @@
     var s = cfg && cfg.setId ? setById(cfg.setId) : null;
     return { setId: s ? s.id : '', name: s ? (s.name || s.setTitle || '') : 'Câu hỏi vừa chọn', count: list.length };
   };
+  window.hmvC6Open = function (tab) { if (tab) sourceTab = tab; open(); };
   window.hmvC6ParseQuestions = parse;
   window.hmvC6QuestionErrors = errors;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true }); else boot();

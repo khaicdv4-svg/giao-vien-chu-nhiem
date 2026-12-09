@@ -44,7 +44,7 @@
   styles();close();
   var sel=selection(type),cur=sel&&sel.setId;
   var o=doc.createElement('div');o.id='hmvPickOverlay';o.className='hmv-pick-overlay';
-  o.innerHTML='<section class="hmv-pick" role="dialog" aria-modal="true" aria-labelledby="hmvPickTitle"><header><div><h2 id="hmvPickTitle">📚 Chọn bộ câu hỏi</h2><p></p></div><button type="button" class="btn soft" data-pick-close>Đóng</button></header><input class="hmv-pick-search" type="search" placeholder="Tìm theo tên bộ, môn, bài…" aria-label="Tìm bộ câu hỏi"><p class="hmv-pick-status" role="status"></p><div class="hmv-pick-list"></div><footer><button type="button" class="btn soft" data-pick-kho>✏️ Soạn / thêm bộ trong Kho</button>'+(sel?'<button type="button" class="btn soft" data-pick-clear>Bỏ bộ đang chọn</button>':'')+'</footer></section>';
+  o.innerHTML='<section class="hmv-pick" role="dialog" aria-modal="true" aria-labelledby="hmvPickTitle"><header><div><h2 id="hmvPickTitle">📚 Chọn bộ câu hỏi</h2><p></p></div><button type="button" class="btn soft" data-pick-close>Đóng</button></header><input class="hmv-pick-search" type="search" placeholder="Tìm theo tên bộ, môn, bài…" aria-label="Tìm bộ câu hỏi"><p class="hmv-pick-status" role="status"></p><div class="hmv-pick-list"></div><footer>'+(typeof win.hmvC6Open==='function'&&type===currentType()?'<button type="button" class="btn color" data-pick-quick>⚡ Tạo câu hỏi nhanh</button>':'')+'<button type="button" class="btn soft" data-pick-kho>✏️ Soạn / thêm bộ trong Kho</button>'+(sel?'<button type="button" class="btn soft" data-pick-clear>Bỏ bộ đang chọn</button>':'')+'</footer></section>';
   o.querySelector('header p').textContent='Cho trò '+(nm(type)||type)+'. Chỉ đếm những câu phù hợp với trò này.';
   var list=o.querySelector('.hmv-pick-list'),search=o.querySelector('.hmv-pick-search'),status=o.querySelector('.hmv-pick-status');
   function render(){
@@ -71,6 +71,7 @@
   search.oninput=render;
   o.querySelector('[data-pick-close]').onclick=close;
   o.querySelector('[data-pick-kho]').onclick=function(){close();var tilt=doc.getElementById('tiltSetupModal');if(tilt)tilt.remove();if(typeof win.gameBack==='function')win.gameBack();if(typeof win.openView==='function')win.openView('questions');};
+  var qk=o.querySelector('[data-pick-quick]');if(qk)qk.onclick=function(){close();var tilt=doc.getElementById('tiltSetupModal');if(tilt)tilt.remove();win.hmvC6Open('type');};
   var clr=o.querySelector('[data-pick-clear]');if(clr)clr.onclick=function(){win.hmvC6ClearSelection(type);close();toast('Đã bỏ bộ đang chọn. Trò dùng nguồn câu hỏi trong Cài đặt của trò.');(opts.after||rerender)(type,null);};
   o.addEventListener('click',function(e){if(e.target===o)close();});
   o.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();close();}});

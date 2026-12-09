@@ -3,6 +3,13 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.75 (09/12/2026)
+- Mọi trò chơi dùng Kho (Kéo co, Bình chọn, Bóng bay, Bàn tay phép thuật, Giơ tay giành quyền, Hộp quà, Đường đua, Ai nhanh hơn, Chế độ giấy, Bảng con, Quiz Nghiêng Đầu, Chinh phục tri thức): nút "⚙ Câu hỏi" có thêm hai cách tạo câu hỏi nhanh.
+  - ✍ Gõ nhanh: gõ câu hỏi, 4 phương án (hoặc Đúng/Sai), chọn đáp án đúng, bấm Enter là thêm câu.
+  - 🤖 AI soạn giúp: điền lớp, môn, bài, chọn số câu, bấm Soạn. Cần khóa Gemini như Trợ lý AI.
+- Câu vừa tạo hiện ở phần xem trước để sửa hoặc loại. Bấm "▶ Chơi ngay" là chơi luôn; muốn giữ lại thì tích ô "lưu luôn thành bộ mới trong Kho".
+- Hộp "📚 Chọn bộ câu hỏi" có thêm nút "⚡ Tạo câu hỏi nhanh" mở thẳng phần này.
+
 ## 2.74 (09/12/2026)
 - Bảng con thông minh: thêm khung "⚡ Tạo câu hỏi nhanh" ngay trong trò chơi.
   - Gõ nhanh: gõ câu hỏi, gõ đáp án, bấm Enter là thêm câu. Kiểu A, B, C, D thì gõ các phương án và chọn chữ đúng.
