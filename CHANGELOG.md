@@ -3,7 +3,7 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
-## 2.76 (09/12/2026)
+## 2.77 (09/12/2026)
 - Hộp "⚙ Câu hỏi" của các trò chơi gọn hơn: sang thẻ "📚 Chọn từ Kho" thì ẩn hàng Lớp/Môn/Bài phía trên, chỉ còn bộ lọc của Kho, không bị trùng hai hàng Lớp, Môn.
 - Nối với kho PPCT Hub: hộp "⚙ Câu hỏi" có nút "📚 Chọn tiết từ PPCT Hub" (giống Trợ lý AI). Chọn tiết là app tự điền Lớp, Môn, Bài; đã đăng nhập kho thì "AI soạn giúp" đọc thêm trang SGK của tiết đó.
 - Ô Môn đổi thành danh sách chọn, khỏi gõ.

@@ -6,7 +6,7 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
-## Bản 2.76 – Hộp Câu hỏi gọn lại, nối PPCT Hub (09/12/2026)
+## Bản 2.77 – Hộp Câu hỏi gọn lại, nối PPCT Hub (09/12/2026)
 - Thầy báo (ảnh): thẻ "Chọn từ Kho" hiện cả hàng chung Lớp/Môn/Bài (`.c6-meta`) lẫn bộ lọc Bộ/Lớp/Môn/Dạng của Kho → trùng; phần tạo nhanh chưa nối PPCT Hub.
 - `question-quick-stage6.js`: `openTab()` đặt `.c6-meta[hidden]` khi thẻ là `bank`. `#c6Subject` đổi từ ô gõ sang `<select>` (danh sách `hmvTroLyAI.subjects`). Hàng chung có nút `#c6Ppct` + `#c6PpctChip` (✕ bỏ tiết); biến `sgk` = { images, note, focus, topic }, bỏ khi đổi Lớp/Môn hoặc sửa Bài. `runAi()` truyền `sgk` cho `quickQuestions`. Phím Esc không đóng hộp Câu hỏi khi hộp PPCT đang mở.
 - `ppct-hub-nguon.js`: `open(opts)` nhận `{ grade, subject, onUse(list, { note, form, focus }) }`; có `onUse` thì hộp nổi trên (z-index 31000) và trả kết quả qua `onUse`, không đụng Trợ lý AI. Gọi `open()` không tham số vẫn như cũ.

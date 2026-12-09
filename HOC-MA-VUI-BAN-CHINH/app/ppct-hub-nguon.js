@@ -248,7 +248,7 @@
   }
   function formVals() { var g = $('taGrade'), s = $('taSubject'); return { grade: g ? g.value : '4', subject: s && s.value !== '__other' ? s.value : 'Toán' }; }
 
-  /* 2.76: open({ grade, subject, onUse }) – nơi khác (hộp Câu hỏi cho lượt chơi) nhận tiết đã chọn qua onUse thay vì Trợ lý AI. */
+  /* 2.77: open({ grade, subject, onUse }) – nơi khác (hộp Câu hỏi cho lượt chơi) nhận tiết đã chọn qua onUse thay vì Trợ lý AI. */
   function open(opts) {
     opts = opts && typeof opts === 'object' && typeof opts.onUse === 'function' ? opts : null;
     css(); var f = opts ? { grade: /^[1-5]$/.test(String(opts.grade)) ? String(opts.grade) : '4', subject: CODE[opts.subject] ? opts.subject : 'Toán' } : formVals();

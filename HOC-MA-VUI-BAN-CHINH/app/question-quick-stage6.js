@@ -334,7 +334,7 @@
     sourceTab = name;
     document.querySelectorAll('.c6-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
     document.querySelectorAll('.c6-pane').forEach(function (p) { p.hidden = p.dataset.pane !== name; });
-    /* 2.76: thẻ Chọn từ Kho đã có bộ lọc Lớp/Môn riêng – ẩn hàng Lớp/Môn/Bài chung cho khỏi trùng. */
+    /* 2.77: thẻ Chọn từ Kho đã có bộ lọc Lớp/Môn riêng – ẩn hàng Lớp/Môn/Bài chung cho khỏi trùng. */
     var mt = document.querySelector('#c6QuestionModal .c6-meta'); if (mt) mt.hidden = name === 'bank';
     if (name === 'bank') bankOptions();
   }

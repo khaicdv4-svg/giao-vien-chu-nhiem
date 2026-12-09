@@ -299,7 +299,7 @@
   }
   /* 2.74 · Dùng chung cho trò chơi (Bảng con thông minh): soạn nhanh và lưu bộ vào Kho mà không mở trang Trợ lý AI. */
   function quickQuestions(f) {
-    /* f.sgk = { images: [{ mime, data }], note, focus } – trang SGK lấy từ PPCT Hub (2.76). */
+    /* f.sgk = { images: [{ mime, data }], note, focus } – trang SGK lấy từ PPCT Hub (2.77). */
     var pics = f.sgk && Array.isArray(f.sgk.images) ? f.sgk.images.slice(0, 8) : [];
     var map = [], g = { grade: String(f.grade || gradeNow()), subject: f.subject || 'Toán', topic: mask(String(f.topic || '').trim().slice(0, 200), map), count: Math.max(1, Math.min(20, parseInt(f.count, 10) || 5)), kind: f.kind || 'ABCD', level: f.level || 'ALL', source: '', images: pics.length, sgk: pics.length ? { note: f.sgk.note || 'bài đã chọn' } : null, focus: [f.sgk && f.sgk.focus, f.focus].filter(Boolean).join('\n') };
     if (!g.topic) return Promise.reject(fail('NO_TOPIC', 'Hãy nhập bài hoặc chủ đề cần soạn câu hỏi.'));

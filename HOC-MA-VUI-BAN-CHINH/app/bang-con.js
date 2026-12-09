@@ -147,7 +147,7 @@
       .then(function (set) { S.savedAdded = set.name; toast('Đã lưu ' + set.questions.length + ' câu vào Kho: "' + set.name + '".'); var b = doc.querySelector('[data-bk="saveadded"]'); if (b) { b.disabled = true; b.textContent = '✓ Đã lưu vào Kho'; } })
       .catch(function (e) { toast((e && e.message) || 'Chưa lưu được.'); });
   }
-  /* 2.76: chọn tiết từ PPCT Hub (dùng chung hộp chọn của Trợ lý AI); có đăng nhập kho thì gửi kèm trang SGK cho AI. */
+  /* 2.77: chọn tiết từ PPCT Hub (dùng chung hộp chọn của Trợ lý AI); có đăng nhập kho thì gửi kèm trang SGK cho AI. */
   function openPpct() {
     collect(); var H = win.hmvPpctHub; if (!H || typeof H.open !== 'function') { toast('Chưa tải được phần PPCT Hub. Hãy tải lại trang.'); return; }
     H.open({ grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject, onUse: function (list, info) {
