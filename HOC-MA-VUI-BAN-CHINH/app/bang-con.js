@@ -8,7 +8,7 @@
   var doc = document, win = window, TYPE = 'bang-con', SKEY = 'hmv_bang_con_cfg';
   var cfg = read(SKEY, { own: '', count: '10', mode: 'text', sound: true });
   if (!cfg.ai || typeof cfg.ai !== 'object') cfg.ai = { grade: '', subject: 'Toán', topic: '', count: '5' };
-  var tab = 'type', aiBusy = false, aiNote = null, saved = null;
+  var tab = 'type', aiBusy = false, aiNote = null, saved = null, sgk = null;
   if (cfg.sound === undefined) cfg.sound = true;
   var LET = ['A', 'B', 'C', 'D'];
   function abcd() { return cfg.mode === 'abcd'; }
@@ -106,7 +106,8 @@
     var A = ai(); if (!A || typeof A.quickQuestions !== 'function') { aiNote = { bad: true, text: 'App chưa tải xong Trợ lý AI. Hãy tải lại trang.' }; render(); return; }
     if (!cfg.ai.topic) { aiNote = { bad: true, text: 'Hãy gõ bài hoặc chủ đề, ví dụ "Phép nhân với số có hai chữ số".' }; render(); var tp = doc.getElementById('bkAiTopic'); if (tp) tp.focus(); return; }
     aiBusy = true; aiNote = { text: 'AI đang soạn ' + cfg.ai.count + ' câu… (thường mất 10–40 giây)' }; render();
-    A.quickQuestions({ grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject, topic: cfg.ai.topic, count: cfg.ai.count, kind: abcd() ? 'ABCD' : 'SHORT', level: 'ALL',
+    if (sgk && sgk.topic !== cfg.ai.topic) sgk = null;
+    A.quickQuestions({ grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject, topic: cfg.ai.topic, count: cfg.ai.count, kind: abcd() ? 'ABCD' : 'SHORT', level: 'ALL', sgk: sgk,
       focus: abcd() ? 'Câu hỏi dùng cho trò chơi bảng con: học sinh chỉ viết một chữ cái A, B, C hoặc D, nên câu hỏi phải ngắn, đọc trên màn hình chiếu là hiểu.' : 'Câu hỏi dùng cho trò chơi bảng con: học sinh viết câu trả lời lên bảng con rồi giơ lên. Đáp án (answerText) phải thật ngắn và chỉ có một cách đúng: một số, một phép tính, hoặc 1–3 từ; không hỏi câu cần giải thích dài.' })
       .then(function (res) {
         var items = res.list.map(fromDraft).filter(function (q) { return q.text && q.answer; });
@@ -145,6 +146,17 @@
     A.saveQuestions(list.map(toDraft), { grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject || 'Toán', topic: cfg.ai.topic || 'Bảng con thông minh' }, 'Bảng con · câu thêm ngày ' + new Date().toLocaleDateString('vi-VN'))
       .then(function (set) { S.savedAdded = set.name; toast('Đã lưu ' + set.questions.length + ' câu vào Kho: "' + set.name + '".'); var b = doc.querySelector('[data-bk="saveadded"]'); if (b) { b.disabled = true; b.textContent = '✓ Đã lưu vào Kho'; } })
       .catch(function (e) { toast((e && e.message) || 'Chưa lưu được.'); });
+  }
+  /* 2.77: chọn tiết từ PPCT Hub (dùng chung hộp chọn của Trợ lý AI); có đăng nhập kho thì gửi kèm trang SGK cho AI. */
+  function openPpct() {
+    collect(); var H = win.hmvPpctHub; if (!H || typeof H.open !== 'function') { toast('Chưa tải được phần PPCT Hub. Hãy tải lại trang.'); return; }
+    H.open({ grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject, onUse: function (list, info) {
+      var f = info && info.form || {};
+      if (f.grade) cfg.ai.grade = String(f.grade); if (f.subject) cfg.ai.subject = f.subject; if (f.topic) cfg.ai.topic = String(f.topic).slice(0, 200); write(SKEY, cfg);
+      sgk = { images: (list || []).slice(0, 8), note: info && info.note || f.topic || '', focus: info && info.focus || '', topic: cfg.ai.topic };
+      aiNote = { text: 'Đã chọn tiết từ PPCT Hub' + (sgk.images.length ? ', AI sẽ đọc kèm ' + sgk.images.length + ' trang SGK' : '') + '. Bấm ✨ Soạn câu hỏi.' };
+      if (game().type === TYPE && !S) render();
+    } });
   }
   function removeOwn(i) { var l = ownList(); l.splice(i, 1); setOwn(l); saved = null; render(); }
 
@@ -441,7 +453,7 @@
       + '<label>Môn<select id="bkAiSubject">' + subs.map(function (x) { return '<option' + (x === cfg.ai.subject ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'
       + '<label class="tp">Bài / chủ đề<input id="bkAiTopic" value="' + esc(cfg.ai.topic) + '" placeholder="Ví dụ: Nhân với số có hai chữ số" autocomplete="off"></label>'
       + '<label>Số câu<select id="bkAiCount">' + ['3', '5', '8', '10'].map(function (x) { return '<option' + (x === String(cfg.ai.count) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label></div>'
-      + '<div class="bk-row"><button class="btn color" type="button" data-bk="ai"' + (aiBusy ? ' disabled' : '') + '>' + (aiBusy ? '⏳ AI đang soạn…' : '✨ Soạn câu hỏi') + '</button><span class="bk-tip" style="margin:0">' + (abcd() ? 'AI soạn câu trắc nghiệm A–D.' : 'AI soạn câu có đáp án ngắn (số, phép tính, 1–3 từ) để viết lên bảng.') + '</span></div>'
+      + '<div class="bk-row"><button class="btn soft" type="button" data-bk="ppct">' + (sgk && sgk.topic === cfg.ai.topic ? '🔄 Chọn tiết khác' : '📚 Chọn tiết từ PPCT Hub') + '</button><button class="btn color" type="button" data-bk="ai"' + (aiBusy ? ' disabled' : '') + '>' + (aiBusy ? '⏳ AI đang soạn…' : '✨ Soạn câu hỏi') + '</button><span class="bk-tip" style="margin:0">' + (abcd() ? 'AI soạn câu trắc nghiệm A–D.' : 'AI soạn câu có đáp án ngắn (số, phép tính, 1–3 từ) để viết lên bảng.') + '</span></div>'
       + (aiNote ? '<div class="bk-note' + (aiNote.bad ? ' bad' : '') + '">' + esc(aiNote.text) + (aiNote.key ? ' <button class="btn soft" type="button" data-bk="aikey">🔑 Kết nối Gemini</button>' : '') + '</div>' : '');
     var list = own.length ? '<div class="bk-own"><div class="bk-ownhead"><b>Câu tự tạo: ' + own.length + ' câu</b><span><button class="btn soft" type="button" data-bk="clear">🗑 Xóa hết</button></span></div><ol>'
       + own.map(function (q, i) { return '<li><span class="t">' + esc(q.text) + (q.options ? ' <small>(' + q.options.map(function (o, k) { return LET[k] + '. ' + esc(o); }).join(' · ') + ')</small>' : '') + ' → <span class="a">' + (q.options ? LET[q.correct] + '. ' : '') + esc(q.answer) + '</span></span><button type="button" class="bk-x" data-bk-del="' + i + '" title="Bỏ câu này" aria-label="Bỏ câu ' + (i + 1) + '">✕</button></li>'; }).join('') + '</ol>'
@@ -588,6 +600,7 @@
     else if (act === 'add') addTyped();
     else if (act === 'tab') { collect(); tab = b.dataset.tab === 'ai' ? 'ai' : 'type'; render(); }
     else if (act === 'ai') { if (!aiBusy) runAi(); }
+    else if (act === 'ppct') openPpct();
     else if (act === 'aikey') { var A = ai(); if (A && A.open) A.open('setup'); }
     else if (act === 'save') saveOwn();
     else if (act === 'clear') { if (win.confirm('Xóa hết ' + ownList().length + ' câu tự tạo? (Bộ đã lưu trong Kho vẫn còn.)')) { cfg.own = ''; write(SKEY, cfg); saved = null; render(); } }

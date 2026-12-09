@@ -136,6 +136,17 @@ const type = p => p.endsWith('.js') ? 'text/javascript; charset=utf-8' : p.endsW
       await page.waitForFunction(() => (window.questionBankSets || []).some(s => /câu thêm/.test(s.name) && s.questions.length === 2));
       await ctx.close();
     });
+    await check('AI soạn giúp: chọn tiết từ PPCT Hub → điền Lớp, Môn, Bài', async () => {
+      const { ctx, page } = await fresh();
+      await page.route('https://jxadtcyteinalzketfbh.supabase.co/**', route => { const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }; if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h }); return route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(route.request().url().includes('ppct_kho_chung_tiet') ? [{ school_year: '2026-2027', chu_de: 'Đọc', bai: 'Bài 3. Anh em sinh đôi', tuan: 2, hoc_ki: 1, tiet_ppct: 5, ten_tiet: '' }] : {}) }); });
+      await page.click('[data-bk="tab"][data-tab="ai"]'); await page.selectOption('#bkAiSubject', 'Tiếng Việt'); await page.click('[data-bk="ppct"]');
+      await page.waitForSelector('#phModal [data-ph-i="0"]'); await page.check('#phModal [data-ph-i="0"]'); await page.click('#phUse');
+      await page.waitForSelector('#phModal', { state: 'detached' });
+      assert.match(await page.inputValue('#bkAiTopic'), /Anh em sinh đôi/); assert.equal(await page.inputValue('#bkAiSubject'), 'Tiếng Việt');
+      await page.click('[data-bk="ai"]'); await page.waitForFunction(() => hmvBangCon.ownList().length > 0);
+      assert.match(JSON.stringify(await page.evaluate(() => window.__aiCalls.at(-1).contents)), /môn Tiếng Việt, bài\/chủ đề: Bài 3. Anh em sinh đôi/);
+      await ctx.close();
+    });
     await check('Dán nhiều câu một lúc vẫn dùng được, gộp với câu gõ nhanh', async () => {
       const { ctx, page } = await fresh();
       await page.fill('#bkNewQ', 'Gõ tay?'); await page.fill('#bkNewA', '1'); await enter(page, '#bkNewA');

@@ -3,6 +3,12 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.77 (09/12/2026)
+- Hộp "⚙ Câu hỏi" của các trò chơi gọn hơn: sang thẻ "📚 Chọn từ Kho" thì ẩn hàng Lớp/Môn/Bài phía trên, chỉ còn bộ lọc của Kho, không bị trùng hai hàng Lớp, Môn.
+- Nối với kho PPCT Hub: hộp "⚙ Câu hỏi" có nút "📚 Chọn tiết từ PPCT Hub" (giống Trợ lý AI). Chọn tiết là app tự điền Lớp, Môn, Bài; đã đăng nhập kho thì "AI soạn giúp" đọc thêm trang SGK của tiết đó.
+- Ô Môn đổi thành danh sách chọn, khỏi gõ.
+- Bảng con thông minh: phần "AI soạn giúp" cũng có nút "📚 Chọn tiết từ PPCT Hub".
+
 ## 2.76 (09/12/2026)
 - Hỗ trợ giáo viên dạy Tiếng Anh:
   - AI soạn giúp (Trợ lý AI và nút "⚙ Câu hỏi" trong trò chơi): chọn môn Tiếng Anh thì AI viết câu hỏi và phương án bằng tiếng Anh, bám sách Tiếng Anh Global Success đúng lớp và đúng Unit; phần giải thích vẫn bằng tiếng Việt. AI rà soát câu cũng soát chính tả, ngữ pháp tiếng Anh.

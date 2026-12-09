@@ -73,7 +73,7 @@ const type = p => p.endsWith('.js') ? 'text/javascript; charset=utf-8' : p.endsW
     });
     await check('AI soạn giúp: gửi đúng lớp, môn, bài, dạng; câu AI vào xem trước; Quiz Nghiêng Đầu tự xin Đúng/Sai', async () => {
       await openGame(page, 'millionaire'); await gear(page); await page.click('[data-tab="ai"]');
-      await page.selectOption('#c6Grade', 'Lớp 3'); await page.fill('#c6Subject', 'Toán'); await page.fill('#c6Topic', 'Bảng nhân 6'); await page.selectOption('#c6AiCount', '5');
+      await page.selectOption('#c6Grade', 'Lớp 3'); await page.selectOption('#c6Subject', 'Toán'); await page.fill('#c6Topic', 'Bảng nhân 6'); await page.selectOption('#c6AiCount', '5');
       await page.click('#c6AiGo'); await page.waitForFunction(() => document.querySelectorAll('#c6Preview .c6-row.valid').length === 5);
       const sent = JSON.stringify(await page.evaluate(() => window.__aiCalls.at(-1).contents));
       assert.match(sent, /lớp 3, môn Toán, bài\/chủ đề: Bảng nhân 6/); assert.match(sent, /ABCD/); assert.match(sent, /Chinh phục tri thức/);
@@ -86,7 +86,7 @@ const type = p => p.endsWith('.js') ? 'text/javascript; charset=utf-8' : p.endsW
     });
     await check('AI: chưa gõ bài thì nhắc; chưa có khóa Gemini thì có nút Kết nối Gemini', async () => {
       await openGame(page, 'tug'); await gear(page); await page.click('[data-tab="ai"]');
-      await page.click('#c6AiGo'); assert.match(await page.textContent('#c6AiNote'), /Bài\/chủ đề/);
+      await page.click('#c6AiGo'); assert.match(await page.textContent('#c6AiNote'), /PPCT Hub|Bài\/chủ đề/);
       await page.evaluate(() => { window.__aiMode = 'nokey'; }); await page.fill('#c6Topic', 'Phân số');
       await page.click('#c6AiGo'); await page.waitForSelector('#c6AiNote .btn');
       assert.match(await page.textContent('#c6AiNote'), /Chưa có khóa Gemini/);
@@ -109,6 +109,56 @@ const type = p => p.endsWith('.js') ? 'text/javascript; charset=utf-8' : p.endsW
       await page.click('#c6QuestionModal [data-close]');
     });
     await ctx.close();
+    await check('Thẻ Chọn từ Kho: ẩn hàng Lớp/Môn/Bài chung (không trùng bộ lọc)', async () => {
+      const { ctx, page } = await fresh(); await openGame(page, 'tug'); await gear(page);
+      assert.ok(await page.isVisible('.c6-meta'));
+      await page.click('[data-tab="bank"]'); assert.ok(!(await page.isVisible('.c6-meta')), 'hàng Lớp/Môn chung còn hiện ở thẻ Kho');
+      await page.click('[data-tab="ai"]'); assert.ok(await page.isVisible('.c6-meta'));
+      await ctx.close();
+    });
+    await check('PPCT Hub: chọn tiết → điền Lớp/Môn/Bài, AI nhận kèm trang SGK và trọng tâm tiết', async () => {
+      const { ctx, page } = await fresh();
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'); const hits = [];
+      await page.evaluate(() => sessionStorage.setItem('hmv_ppct_auth_v1', JSON.stringify({ token: 'tok-gia', refresh: 'ref-gia', exp: Date.now() + 3600e3, email: 'gv@truong.test', remember: false })));
+      await page.reload(); await page.waitForFunction(() => window.audioDB && window.hmvPpctHub && window.hmvC6Open && document.getElementById('workspaceClass'), null, { timeout: 20000 });
+      await page.evaluate(() => { window.__aiCalls = []; window.hmvAiFetch = (u, init) => { window.__aiCalls.push(JSON.parse(init.body)); return Promise.resolve(new Response(JSON.stringify({ ok: true, text: JSON.stringify({ questions: [1, 2, 3].map(i => ({ text: 'Câu SGK ' + i, kind: 'ABCD', answers: ['1', '2', '3', '4'], correct: 0, answerText: '', explanation: '', level: 'Mức 1' })) }) }), { headers: { 'Content-Type': 'application/json' } })); }; openView('games'); });
+      await page.route('https://jxadtcyteinalzketfbh.supabase.co/**', route => {
+        const u = route.request().url(); hits.push(u); const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
+        const j = o => route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(o) });
+        if (u.includes('ppct_kho_chung_tiet')) return j([{ school_year: '2026-2027', chu_de: 'Số tự nhiên', bai: 'Bài 5. Nhân với số có một chữ số (tiết 1)', tuan: 3, hoc_ki: 1, tiet_ppct: 11, ten_tiet: '' }, { school_year: '2026-2027', chu_de: 'Số tự nhiên', bai: 'Bài 6. Chia cho số có một chữ số', tuan: 4, hoc_ki: 1, tiet_ppct: 14, ten_tiet: '' }]);
+        if (u.includes('sgk_books')) return j([{ id: 'b1', volume: 1, title: 'Toán 4 Tập một', printed_page_offset: 0, status: 'DA_TACH' }]);
+        if (u.includes('sgk_sections')) return j([{ book_id: 'b1', kind: 'BAI', number_label: 'Bài 5', title: 'Nhân với số có một chữ số', printed_page_start: 20, printed_page_end: 21, order_index: 1 }, { book_id: 'b1', kind: 'BAI', number_label: 'Bài 6', title: 'Chia cho số có một chữ số', printed_page_start: 22, printed_page_end: 23, order_index: 2 }]);
+        if (u.includes('/storage/')) return route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'image/png' }, h), body: png });
+        if (u.includes('hub_toi')) return j([{ da_duyet: true, quan_ly: false }]);
+        return j({});
+      });
+      await openGame(page, 'tug'); await gear(page);
+      await page.click('#c6Ppct'); await page.waitForSelector('#phModal [data-ph-i="0"]');
+      assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById('phModal')).zIndex > getComputedStyle(document.getElementById('c6QuestionModal')).zIndex), 'hộp PPCT phải nổi trên hộp Câu hỏi');
+      await page.waitForSelector('#phModal .pg:not(.no)');
+      await page.check('#phModal [data-ph-i="0"]'); await page.click('#phUse'); await page.waitForSelector('#phModal', { state: 'detached' });
+      assert.equal(await page.locator('#c6QuestionModal').count(), 1, 'hộp Câu hỏi phải còn');
+      assert.equal(await page.inputValue('#c6Grade'), 'Lớp 4'); assert.equal(await page.inputValue('#c6Subject'), 'Toán');
+      assert.match(await page.inputValue('#c6Topic'), /Nhân với số có một chữ số/);
+      assert.match(await page.textContent('#c6PpctChip'), /2 trang SGK/);
+      await page.click('[data-tab="ai"]'); await page.selectOption('#c6AiCount', '5'); await page.click('#c6AiGo');
+      await page.waitForFunction(() => document.querySelectorAll('#c6Preview .c6-row.valid').length === 3);
+      const call = await page.evaluate(() => window.__aiCalls.at(-1)); const parts = call.contents[0].parts;
+      assert.equal(parts.filter(p => p.inlineData).length, 2, 'phải gửi kèm 2 trang SGK');
+      assert.match(parts[0].text, /trang sách giáo khoa Kết nối tri thức/); assert.match(parts[0].text, /TRỌNG TÂM/);
+      await page.fill('#c6Topic', 'Bài khác'); assert.doesNotMatch(await page.textContent('#c6PpctChip'), /trang SGK gửi kèm/);
+      await ctx.close();
+    });
+    await check('Trợ lý AI › Tạo câu hỏi nhanh vẫn nhận tiết từ PPCT Hub như cũ', async () => {
+      const { ctx, page } = await fresh();
+      await page.route('https://jxadtcyteinalzketfbh.supabase.co/**', route => { const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }; if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h }); return route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(route.request().url().includes('ppct_kho_chung_tiet') ? [{ school_year: '2026-2027', chu_de: 'Số', bai: 'Bài 7. Ôn tập', tuan: 5, hoc_ki: 1, tiet_ppct: 20, ten_tiet: '' }] : {}) }); });
+      await page.evaluate(() => hmvTroLyAI.open('quick')); await page.waitForSelector('[data-ph="open"]');
+      await page.click('[data-ph="open"]'); await page.waitForSelector('#phModal [data-ph-i="0"]'); await page.check('#phModal [data-ph-i="0"]'); await page.click('#phUse');
+      await page.waitForSelector('#phModal', { state: 'detached' });
+      assert.ok(await page.evaluate(() => hmvTroLyAI.hasSgk())); assert.match(await page.inputValue('#taTopic'), /Ôn tập/);
+      await ctx.close();
+    });
     await check('Điện thoại 390px: hộp tạo câu hỏi không tràn ngang', async () => {
       const { ctx, page } = await fresh(390);
       await openGame(page, 'tug'); await gear(page);

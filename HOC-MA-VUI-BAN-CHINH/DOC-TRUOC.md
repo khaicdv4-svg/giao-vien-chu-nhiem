@@ -6,6 +6,14 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.77 – Hộp Câu hỏi gọn lại, nối PPCT Hub (09/12/2026)
+- Thầy báo (ảnh): thẻ "Chọn từ Kho" hiện cả hàng chung Lớp/Môn/Bài (`.c6-meta`) lẫn bộ lọc Bộ/Lớp/Môn/Dạng của Kho → trùng; phần tạo nhanh chưa nối PPCT Hub.
+- `question-quick-stage6.js`: `openTab()` đặt `.c6-meta[hidden]` khi thẻ là `bank`. `#c6Subject` đổi từ ô gõ sang `<select>` (danh sách `hmvTroLyAI.subjects`). Hàng chung có nút `#c6Ppct` + `#c6PpctChip` (✕ bỏ tiết); biến `sgk` = { images, note, focus, topic }, bỏ khi đổi Lớp/Môn hoặc sửa Bài. `runAi()` truyền `sgk` cho `quickQuestions`. Phím Esc không đóng hộp Câu hỏi khi hộp PPCT đang mở.
+- `ppct-hub-nguon.js`: `open(opts)` nhận `{ grade, subject, onUse(list, { note, form, focus }) }`; có `onUse` thì hộp nổi trên (z-index 31000) và trả kết quả qua `onUse`, không đụng Trợ lý AI. Gọi `open()` không tham số vẫn như cũ.
+- `tro-ly-ai.js`: `quickQuestions(f)` nhận `f.sgk` → gửi kèm tối đa 8 ảnh trang (inlineData), dùng đoạn lời dặn SGK sẵn có của `questionPrompt`, ghép `focus` của tiết với lời dặn của trò.
+- `bang-con.js`: nút `data-bk="ppct"` trong thẻ AI soạn giúp, điền `cfg.ai` và gửi kèm trang SGK.
+- Kiểm thử: `tao-cau-nhanh-moi-tro.cjs` 22/22 (thêm: ẩn hàng trùng ở thẻ Kho; PPCT giả có đăng nhập → điền Lớp/Môn/Bài, AI nhận 2 ảnh SGK + TRỌNG TÂM; Trợ lý AI vẫn nhận tiết như cũ). `bang-con-tao-cau` 13/13, `t-hai-chieu` PASS, `tro-choi-chung` 6/6, `them-cau-hoi` 9/9.
+
 ## Bản 2.76 – Hỗ trợ giáo viên Tiếng Anh (09/12/2026)
 - `tro-ly-ai.js`: `isEnglish(subject)`, `Q_SYSTEM_EN`, `qSystem(f)` (Toán và môn khác vẫn dùng `Q_SYSTEM` cũ), `englishRules(grade)` thêm vào `questionPrompt` khi môn Tiếng Anh (Global Success, dạng câu, lớp ≤3 được lệnh tiếng Việt ngắn, không câu cần nghe/nhìn tranh). `reviewPrompt` thêm mục 7 cho Tiếng Anh. Ma trận đề môn Tiếng Anh thêm lời dặn chia theo kĩ năng. `_test` xuất thêm `qSystem`, `reviewPrompt`.
 - `doc-to.js`: `loadVoices` chọn thêm `S.en` (en-US > en-GB > en khác, ưu tiên giọng trên máy). `runs(text, ctxEn)` tách chữ theo dấu câu, gán `vi`/`en` (`isEn`: không có chữ có dấu tiếng Việt và ≥2 từ tiếng Anh, bỏ qua cm/kg…; trong câu đã có tiếng Anh thì đoạn một từ cũng tính là `en`), gộp đoạn liền nhau. `plan(c)` = câu hỏi + phương án; "Đúng"/"Sai" luôn `vi`. Phần `en` dùng `sayEn` (không đổi `+`, `…` thành lời Việt; chỗ trống thành "..."), tốc độ tối đa 0,9. `speakBrowser(text, token, rs)` đọc từng đoạn đúng giọng; câu không có tiếng Anh hoặc máy không có giọng Anh thì đi đường cũ y hệt (build/segs cũ). Giọng AI Gemini nhận cả câu. Phần cài đặt có dòng báo giọng Anh (`enNote`). Nút loa vẫn chỉ hiện khi có giọng Việt hoặc khóa Gemini.

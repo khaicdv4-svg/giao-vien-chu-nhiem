@@ -248,15 +248,18 @@
   }
   function formVals() { var g = $('taGrade'), s = $('taSubject'); return { grade: g ? g.value : '4', subject: s && s.value !== '__other' ? s.value : 'Toán' }; }
 
-  function open() {
-    css(); var f = formVals();
-    M = { grade: f.grade, subject: f.subject, list: [], picked: {}, week: '', q: '', busy: '', msg: '', year: '' };
+  /* 2.77: open({ grade, subject, onUse }) – nơi khác (hộp Câu hỏi cho lượt chơi) nhận tiết đã chọn qua onUse thay vì Trợ lý AI. */
+  function open(opts) {
+    opts = opts && typeof opts === 'object' && typeof opts.onUse === 'function' ? opts : null;
+    css(); var f = opts ? { grade: /^[1-5]$/.test(String(opts.grade)) ? String(opts.grade) : '4', subject: CODE[opts.subject] ? opts.subject : 'Toán' } : formVals();
+    M = { grade: f.grade, subject: f.subject, list: [], picked: {}, week: '', q: '', busy: '', msg: '', year: '', onUse: opts ? opts.onUse : null };
     var o = doc.createElement('div'); o.className = 'ph-ov'; o.id = 'phModal';
     o.innerHTML = '<div class="ph-box" role="dialog" aria-modal="true" aria-labelledby="phTitle"><header><div><h2 id="phTitle">📚 Chọn bài từ PPCT Hub</h2><p>Theo phân phối chương trình của tổ. Có thể chọn nhiều bài (ví dụ ôn tập giữa kì).</p></div><button type="button" class="btn soft" data-ph="close">Đóng</button></header>'
       + '<div class="ph-auth" id="phAuth"></div>'
       + '<div class="ph-row"><label>Lớp<select id="phGrade">' + ['1', '2', '3', '4', '5'].map(function (g) { return '<option' + (g === M.grade ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></label><label>Môn<select id="phSubject">' + Object.keys(CODE).map(function (s) { return '<option' + (s === M.subject ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label><label>Tuần<select id="phWeek"><option value="">Tất cả</option></select></label><label style="flex:1 1 200px">Tìm bài<input id="phQ" type="search" placeholder="Gõ tên bài…"></label></div>'
       + '<div class="ph-msg" id="phMsg"></div><div class="ph-list" id="phList"><p class="ph-empty">Đang tải phân phối chương trình…</p></div>'
       + '<footer><span class="ph-sum" id="phSum"></span><button type="button" class="btn color" data-ph="use" id="phUse" disabled>✓ Dùng làm nguồn</button></footer></div>';
+    if (M.onUse) o.style.zIndex = '31000';
     o.addEventListener('click', function (e) { if (e.target === o) close(); });
     doc.body.appendChild(o); paintAuth(); load();
   }
@@ -331,12 +334,13 @@
     var topic = topicText(), pg = pages().slice(0, MAX_PAGES), my = M;
     var note = topic + ' (lớp ' + M.grade + ', môn ' + M.subject + (pg.length ? ', ' + pg[0].book.title + ' trang ' + pg.map(function (x) { return x.p; }).join(', ') : '') + ')';
     var form = { grade: M.grade, subject: M.subject, topic: topic }, focus = focusText(M.list.filter(function (x, i) { return M.picked[i]; }));
-    var api2 = win.hmvTroLyAI;
+    var api2 = win.hmvTroLyAI, cb = M.onUse;
+    if (cb) api2 = { setSgk: function (list, meta) { cb(list, meta); } };
     if (!pg.length) { if (api2 && api2.setSgk) api2.setSgk([], { form: form, focus: focus }); close(); toast(auth ? 'Đã điền tên bài. Chưa tìm được trang SGK cho bài này.' : 'Đã điền tên bài. Đăng nhập PPCT Hub để gửi kèm trang SGK.'); return; }
     M.busy = 'Đang tải ' + pg.length + ' trang SGK…'; paint();
     var out = [];
     pg.reduce(function (p, x) { return p.then(function () { return pageBlob(x.book, x.p).then(toJpeg).then(function (d) { out.push({ mime: 'image/jpeg', data: d, label: 'tr.' + x.p }); }); }); }, Promise.resolve())
-      .then(function () { if (api2 && api2.setSgk) api2.setSgk(out, { note: note, form: form, focus: focus }); close(); toast('Đã gắn ' + out.length + ' trang SGK làm nguồn. Bấm “Tạo câu hỏi”.'); })
+      .then(function () { if (api2 && api2.setSgk) api2.setSgk(out, { note: note, form: form, focus: focus }); close(); toast('Đã gắn ' + out.length + ' trang SGK làm nguồn. Bấm “' + (cb ? 'Soạn câu hỏi' : 'Tạo câu hỏi') + '”.'); })
       .catch(function (e) { if (M !== my) return; M.busy = ''; paint(); setMsg(e.message); });
   }
 
