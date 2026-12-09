@@ -6,6 +6,14 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.74 – Bảng con: tạo câu hỏi nhanh ngay trong trò chơi (09/12/2026)
+- `bang-con.js`: khung Câu hỏi của màn hình thiết lập vẽ bằng `qBoxHtml()`, hai thẻ "✍ Gõ nhanh" (`newRowHtml()`, ô `#bkNewQ`, `#bkNewA` hoặc `#bkNewA0–3` + `#bkNewC` khi kiểu A–D) và "🤖 AI soạn giúp" (`#bkAiGrade/Subject/Topic/Count`, lưu trong `cfg.ai` của khóa `hmv_bang_con_cfg`). Câu tạo ra ghi vào `cfg.own` theo đúng dạng dòng cũ (`Câu | Đáp án`, `Câu | A | B | C | D | chữ`), nên `source()` và ô "Dán nhiều câu" (giờ nằm trong `<details>`) dùng chung. Dấu `|` trong câu được đổi thành `/`.
+- Khi có câu tự tạo, `begin()` chơi hết các câu đó, không cắt theo "Số câu" (Số câu chỉ áp dụng cho bộ trong Kho).
+- Lỗi đã tránh: vẽ lại khung lúc ô đang có con trỏ làm trình duyệt bắn sự kiện `change` khi ô cũ bị gỡ; `collect()` cũ đọc lại ô `#bkOwn` cũ và xóa mất câu vừa thêm. Nay `collect(withOwn)` chỉ đọc `#bkOwn` khi chính ô đó đổi, khi bấm "Cập nhật danh sách" hoặc Bắt đầu.
+- `tro-ly-ai.js`: thêm `hmvTroLyAI.quickQuestions(f)` (dùng lại `questionPrompt`, `Q_SCHEMA`, `normalizeQuestions`, ẩn tên học sinh bằng `mask`) và `hmvTroLyAI.saveQuestions(list, meta, name)` (ghi một bộ vào IndexedDB `questionSets` qua `toKho`, nguồn "Tạo nhanh trong trò chơi"), `hmvTroLyAI.subjects`. Bảng con gọi kiểu `SHORT` (viết đáp án) hoặc `ABCD`, kèm lời dặn đáp án ngắn để viết bảng. `toKho`: nhãn phương án cắt theo số phương án thật (câu 2–3 phương án gõ tay).
+- Đang chơi: nút `data-bk="newq"` mở `#bkAddBox` (ô `#bkMidQ`…), câu thêm chèn sau câu đang chiếu, đánh dấu `added`; màn kết quả có nút `data-bk="saveadded"` lưu các câu này thành bộ "Bảng con · câu thêm ngày …".
+- Kiểm thử: `kiem-thu/bang-con-tao-cau.cjs` 12/12 (AI giả trong trang, không gọi Gemini; 1280px và 390px). `tro-choi-chung` 6/6, `them-cau-hoi` 9/9, `luu-lop-6-nhom` 13/13 vẫn đạt.
+
 ## Bản 2.73 – Lưu danh sách theo lớp, 5–6 nhóm (09/12/2026)
 - Lỗi: khi lớp đang chọn chưa có khóa `tk_workspace_…`, app ở "legacyMode" và `saveWorkspace()` ghi vào khóa chung `tk_students`. Thêm danh sách cho lớp 4.2 rồi chuyển 4.3 (danh sách rỗng) và thêm tiếp thì `tk_students` bị đè; mở lại app hay chuyển lớp thì `loadWorkspace` không thấy khóa lớp nên ra rỗng. Đồng bộ chỉ chuyển một khóa `tk_students` nên điện thoại cũng sai.
 - Sửa (`index.html`, khối Workspace): `saveWorkspace()` luôn ghi `tk_workspace_<user>_<năm>_<lớp>`; bỏ qua khi lớp chưa có khóa và danh sách, câu hỏi đều rỗng (tránh lớp rỗng đè lớp thật qua đồng bộ). Không xóa `tk_students`.

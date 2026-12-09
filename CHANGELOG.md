@@ -3,6 +3,14 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.74 (09/12/2026)
+- Bảng con thông minh: thêm khung "⚡ Tạo câu hỏi nhanh" ngay trong trò chơi.
+  - Gõ nhanh: gõ câu hỏi, gõ đáp án, bấm Enter là thêm câu. Kiểu A, B, C, D thì gõ các phương án và chọn chữ đúng.
+  - AI soạn giúp: chọn lớp, môn, gõ tên bài, bấm "Soạn câu hỏi". AI soạn câu có đáp án ngắn để viết lên bảng (cần khóa Gemini như Trợ lý AI).
+  - Câu vừa tạo hiện thành danh sách, bỏ câu nào thì bấm ✕. Bấm Bắt đầu là chơi ngay, chơi hết các câu vừa tạo.
+  - Nút "💾 Lưu vào Kho": lưu thành một bộ trong Kho câu hỏi để lần sau và các trò khác dùng lại. Không lưu vẫn chơi được.
+- Đang chơi có nút "＋ Câu mới": thêm câu nghĩ ra tại lớp, chiếu ngay hoặc để làm câu tiếp theo. Cuối buổi có nút lưu các câu này vào Kho.
+
 ## 2.73 (09/12/2026)
 - Sửa lỗi mất danh sách học sinh: trước đây thêm danh sách cho nhiều lớp thì lớp sau đè lên lớp trước, mở lại app chỉ còn một lớp hoặc trống. Nay mỗi lớp lưu riêng, đồng bộ sang điện thoại đủ từng lớp.
 - Danh sách cũ bị kẹt do lỗi trên được tự chuyển vào lớp đang chọn (có bản sao lưu trên máy).

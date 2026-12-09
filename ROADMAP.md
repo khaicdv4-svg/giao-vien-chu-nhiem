@@ -5,7 +5,7 @@ Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả t
 
 File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
 
-Cập nhật lần cuối: 09/12/2026, bản 2.73.
+Cập nhật lần cuối: 09/12/2026, bản 2.74.
 
 ## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
 
@@ -24,6 +24,7 @@ Cập nhật lần cuối: 09/12/2026, bản 2.73.
 - [x] Đếm lượt dùng app theo ngày, ẩn danh (2.63)
 - [x] Điện thoại: xếp gọn nút và thẻ lọc (2.69)
 - [x] Danh sách học sinh lưu riêng từng lớp, không mất khi mở lại app; chọn được 5–6 nhóm/đội (2.73)
+- [x] Bảng con thông minh: tạo câu hỏi nhanh ngay trong trò chơi (gõ tay hoặc AI soạn), chơi ngay, lưu vào Kho (2.74)
 
 Còn phải làm:
 

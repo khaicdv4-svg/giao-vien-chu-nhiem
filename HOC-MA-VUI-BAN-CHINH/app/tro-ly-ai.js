@@ -273,7 +273,7 @@
 
   /* ---------- Lưu vào Kho, chơi ngay ---------- */
   function toKho(d, meta) {
-    var abc = d.kind !== 'SHORT', labels = d.kind === 'ABCD' ? ['A', 'B', 'C', 'D'] : d.kind === 'TRUEFALSE' ? ['Đúng', 'Sai'] : [];
+    var abc = d.kind !== 'SHORT', labels = d.kind === 'ABCD' ? ['A', 'B', 'C', 'D'].slice(0, Math.max(2, d.answers.length)) : d.kind === 'TRUEFALSE' ? ['Đúng', 'Sai'] : [];
     return { id: uid('ai-q-'), text: d.text, question: d.text, kind: d.kind, type: d.kind, answers: abc ? d.answers.slice() : [], options: abc ? d.answers.slice() : [], optionLabels: labels, correct: abc ? d.correct : null, correctAnswers: abc ? [d.correct] : [], correctAnswer: abc ? d.answers[d.correct] : d.answerText, answerText: abc ? '' : d.answerText, explanation: d.explanation || '', hint: '', pairs: [], grade: 'Lớp ' + meta.grade, subject: meta.subject, topic: meta.topic || 'Chưa xác định chủ đề', lesson: meta.topic || 'Chưa xác định bài học', difficulty: d.level, level: d.level, source: 'Trợ lý AI (Gemini)', points: 1, time: 30, answerStatus: 'Hợp lệ', reviewStatus: 'Hợp lệ', classificationStatus: 'Có căn cứ đã nhập', reviewErrors: [], answerKeyValid: true };
   }
   function saveSet() {
@@ -295,6 +295,30 @@
         toast('Đã lưu bộ "' + set.name + '" gồm ' + set.questions.length + ' câu vào Kho.'); setNote(''); renderDrafts(); resolve(set);
       };
       tx.onerror = tx.onabort = function () { setNote('Lưu thất bại: ' + (tx.error && tx.error.message || 'lỗi lưu trữ') + '. Dữ liệu cũ vẫn nguyên.', true); resolve(null); };
+    });
+  }
+  /* 2.74 · Dùng chung cho trò chơi (Bảng con thông minh): soạn nhanh và lưu bộ vào Kho mà không mở trang Trợ lý AI. */
+  function quickQuestions(f) {
+    var map = [], g = { grade: String(f.grade || gradeNow()), subject: f.subject || 'Toán', topic: mask(String(f.topic || '').trim().slice(0, 200), map), count: Math.max(1, Math.min(20, parseInt(f.count, 10) || 5)), kind: f.kind || 'ABCD', level: f.level || 'ALL', source: '', images: 0, focus: f.focus || '' };
+    if (!g.topic) return Promise.reject(fail('NO_TOPIC', 'Hãy nhập bài hoặc chủ đề cần soạn câu hỏi.'));
+    return generate({ system: Q_SYSTEM, contents: [{ role: 'user', parts: [{ text: questionPrompt(g) }] }], json: true, schema: Q_SCHEMA, temperature: 0.5, thinking: 'low', maxOutputTokens: Math.min(16000, 2500 + g.count * 450), timeoutMs: 90000 })
+      .then(function (r) {
+        var res = normalizeQuestions(parseJson(unmask(r.text, map)));
+        if (!res.list.length) throw fail('BAD_OUTPUT', 'AI trả về kết quả không dùng được. Hãy bấm soạn lại, hoặc giảm số câu.');
+        return res;
+      });
+  }
+  function saveQuestions(list, meta, name) {
+    var db = win.audioDB; if (!db || !db.objectStoreNames.contains('questionSets')) return Promise.reject(fail('NO_DB', 'Kho lưu trữ chưa sẵn sàng. Hãy tải lại trang rồi thử lại.'));
+    if (!list || !list.length) return Promise.reject(fail('EMPTY', 'Chưa có câu hỏi để lưu.'));
+    meta = meta || {}; meta = { grade: String(meta.grade || gradeNow()).replace(/^Lớp\s*/i, ''), subject: meta.subject || 'Toán', topic: meta.topic || '' };
+    var now = new Date(), iso = now.toISOString(), base = String(name || '').trim() || defaultName(meta), taken = (win.questionBankSets || []).map(function (s) { return s.name; }), nm = base, k = 2; while (taken.indexOf(nm) >= 0) nm = base + ' (' + (k++) + ')';
+    var levels = list.map(function (d) { return d.level || 'Mức 1'; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), yearEl = $('workspaceYear');
+    var set = { id: uid('ai-set-'), name: nm, setTitle: nm, description: 'Tạo nhanh trong trò Bảng con thông minh ngày ' + now.toLocaleDateString('vi-VN') + '.', grade: 'Lớp ' + meta.grade, schoolYear: yearEl && yearEl.value ? yearEl.value : 'Chưa xác định năm học', subject: meta.subject, topic: meta.topic || 'Chưa xác định chủ đề', lesson: meta.topic || 'Chưa xác định bài học', difficulty: levels.length === 1 ? levels[0] : 'Nhiều giá trị', source: 'Tạo nhanh trong trò chơi', purpose: 'Luyện tập', createdAt: iso, updatedAt: iso, questions: list.map(function (d) { var q = toKho(Object.assign({ level: 'Mức 1', explanation: '' }, d), meta); q.source = 'Tạo nhanh trong trò chơi'; return q; }), games: [] };
+    return new Promise(function (resolve, reject) {
+      var tx; try { tx = db.transaction('questionSets', 'readwrite'); tx.objectStore('questionSets').add(set); } catch (e) { reject(fail('DB', 'Không lưu được: ' + (e.message || 'lỗi lưu trữ'))); return; }
+      tx.oncomplete = function () { if (!Array.isArray(win.questionBankSets)) win.questionBankSets = []; win.questionBankSets.push(set); resolve(set); };
+      tx.onerror = tx.onabort = function () { reject(fail('DB', 'Lưu thất bại: ' + (tx.error && tx.error.message || 'lỗi lưu trữ'))); };
     });
   }
   function defaultName(meta) { return [meta.subject, meta.topic].filter(Boolean).join(' · ') + ' (AI)'; }
@@ -558,6 +582,6 @@
     }
     renderThumbs();
   }
-  win.hmvTroLyAI = { setSgk: setSgk, hasSgk: function () { return !!(S.sgkMeta && S.sgkMeta.form && S.sgkMeta.form.topic); }, sgkCount: function () { return S.sgk.length; }, loadDrafts: loadDrafts, open: function (tab) { if (typeof win.openView === 'function') win.openView(VIEW); open(tab); }, status: function () { return S.status; }, refresh: loadStatus, state: function () { return { tab: S.tab, busy: S.busy, drafts: S.drafts.length, saved: S.saved, task: S.task }; }, generate: generate, parseJson: parseJson, ready: ready, _test: { normalizeQuestions: normalizeQuestions, md: md, mask: mask, unmask: unmask, questionPrompt: questionPrompt, toKho: toKho } };
+  win.hmvTroLyAI = { setSgk: setSgk, hasSgk: function () { return !!(S.sgkMeta && S.sgkMeta.form && S.sgkMeta.form.topic); }, sgkCount: function () { return S.sgk.length; }, loadDrafts: loadDrafts, open: function (tab) { if (typeof win.openView === 'function') win.openView(VIEW); open(tab); }, status: function () { return S.status; }, refresh: loadStatus, state: function () { return { tab: S.tab, busy: S.busy, drafts: S.drafts.length, saved: S.saved, task: S.task }; }, generate: generate, parseJson: parseJson, ready: ready, quickQuestions: quickQuestions, saveQuestions: saveQuestions, subjects: SUBJECTS.slice(), _test: { normalizeQuestions: normalizeQuestions, md: md, mask: mask, unmask: unmask, questionPrompt: questionPrompt, toKho: toKho } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { win.setTimeout(install, 0); }); else win.setTimeout(install, 0);
 })(window);
