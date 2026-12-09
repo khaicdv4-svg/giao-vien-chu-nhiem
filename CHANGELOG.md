@@ -3,6 +3,13 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.76 (09/12/2026)
+- Hỗ trợ giáo viên dạy Tiếng Anh:
+  - AI soạn giúp (Trợ lý AI và nút "⚙ Câu hỏi" trong trò chơi): chọn môn Tiếng Anh thì AI viết câu hỏi và phương án bằng tiếng Anh, bám sách Tiếng Anh Global Success đúng lớp và đúng Unit; phần giải thích vẫn bằng tiếng Việt. AI rà soát câu cũng soát chính tả, ngữ pháp tiếng Anh.
+  - Đọc to: câu tiếng Anh đọc bằng giọng tiếng Anh của máy (nếu máy có), phần lệnh tiếng Việt trong câu vẫn đọc giọng Việt. Câu môn khác đọc như cũ.
+  - Bảng con thông minh: câu tiếng Anh được chấm đúng chính tả từng chữ cái, không bắt lỗi chữ hoa, chữ thường.
+  - Kho câu hỏi có thêm 3 bộ mẫu Tiếng Anh lớp 3, 4, 5 (Unit 1–5, mỗi bộ 10 câu A–B–C–D). Máy đã có bộ mẫu chỉ được nạp thêm 3 bộ này; bộ mẫu cũ thầy cô đã xóa không tự hiện lại.
+
 ## 2.75 (09/12/2026)
 - Mọi trò chơi dùng Kho (Kéo co, Bình chọn, Bóng bay, Bàn tay phép thuật, Giơ tay giành quyền, Hộp quà, Đường đua, Ai nhanh hơn, Chế độ giấy, Bảng con, Quiz Nghiêng Đầu, Chinh phục tri thức): nút "⚙ Câu hỏi" có thêm hai cách tạo câu hỏi nhanh.
   - ✍ Gõ nhanh: gõ câu hỏi, 4 phương án (hoặc Đúng/Sai), chọn đáp án đúng, bấm Enter là thêm câu.
