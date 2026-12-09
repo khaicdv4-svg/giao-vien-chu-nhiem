@@ -7,6 +7,8 @@
   'use strict';
   var doc = document, win = window, TYPE = 'bang-con', SKEY = 'hmv_bang_con_cfg';
   var cfg = read(SKEY, { own: '', count: '10', mode: 'text', sound: true });
+  if (!cfg.ai || typeof cfg.ai !== 'object') cfg.ai = { grade: '', subject: 'Toán', topic: '', count: '5' };
+  var tab = 'type', aiBusy = false, aiNote = null, saved = null;
   if (cfg.sound === undefined) cfg.sound = true;
   var LET = ['A', 'B', 'C', 'D'];
   function abcd() { return cfg.mode === 'abcd'; }
@@ -56,6 +58,95 @@
     for (var i = 0; i < order.length; i++) { var l = conv(order[i].questions); if (l.length >= 3) return { list: l, name: order[i].name || order[i].setTitle || 'Bộ câu hỏi' }; }
     return { list: conv(win.questionData), name: 'Câu hỏi hiện tại' };
   }
+
+  /* ---------- 2.74 · Tạo câu hỏi nhanh ngay trong trò chơi ----------
+   * Gõ tay từng câu hoặc nhờ Trợ lý AI soạn (dùng lại "Tạo câu hỏi nhanh" của tro-ly-ai.js).
+   * Câu tạo ra ghi vào ô "Tự nhập" (cfg.own) nên bấm Bắt đầu là chơi ngay; nút Lưu vào Kho thì ghi thành một bộ trong Kho câu hỏi. */
+  function clean(t) { return String(t == null ? '' : t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim(); }
+  function lineOf(q) {
+    if (q.options && q.options.length >= 2 && q.correct >= 0) return [clean(q.text)].concat(q.options.map(clean)).concat([LET[q.correct]]).join(' | ');
+    return clean(q.text) + ' | ' + clean(q.answer);
+  }
+  function setOwn(list) { cfg.own = list.map(lineOf).join('\n'); write(SKEY, cfg); }
+  function addOwn(items) { var l = ownList(); setOwn(l.concat(items)); }
+  function fromDraft(d) {
+    if (d.kind === 'SHORT') return { text: d.text, answer: d.answerText, options: null, correct: -1, ai: true, level: d.level };
+    if (!abcd() && d.kind === 'TRUEFALSE') return { text: d.text + ' (viết Đúng hoặc Sai)', answer: d.answers[d.correct], options: null, correct: -1, ai: true, level: d.level };
+    return { text: d.text, answer: d.answers[d.correct], options: d.answers.slice(), correct: d.correct, ai: true, level: d.level };
+  }
+  function toDraft(q) {
+    var o = q.options && q.correct >= 0 ? q.options : null;
+    if (o && o.length === 2 && /^đúng$/i.test(o[0]) && /^sai$/i.test(o[1])) return { kind: 'TRUEFALSE', text: q.text, answers: ['Đúng', 'Sai'], correct: q.correct, answerText: '', ai: q.ai, level: q.level };
+    if (o) return { kind: 'ABCD', text: q.text, answers: o.slice(), correct: q.correct, answerText: '', ai: q.ai, level: q.level };
+    return { kind: 'SHORT', text: q.text, answers: [], correct: -1, answerText: q.answer, ai: q.ai, level: q.level };
+  }
+  function ai() { return win.hmvTroLyAI || null; }
+  function gradeNow() { var g = doc.getElementById('workspaceGrade'); return g && /^[1-5]$/.test(g.value) ? g.value : '4'; }
+  function readNew(p) {
+    p = p || 'bkNew';
+    var v = function (id) { var e = doc.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+    var t = v(p + 'Q'); if (!t) return { err: 'Hãy gõ câu hỏi.', focus: p + 'Q' };
+    if (abcd()) {
+      var opts = [0, 1, 2, 3].map(function (i) { return v(p + 'A' + i); }), filled = opts.filter(Boolean), c = Number(v(p + 'C'));
+      if (filled.length < 2) return { err: 'Cần ít nhất 2 phương án (A, B).', focus: p + (opts[0] ? 'A1' : 'A0') };
+      if (opts.slice(0, filled.length).some(function (x) { return !x; })) return { err: 'Hãy điền phương án theo thứ tự A, B, C, D.', focus: p + 'A0' };
+      if (!(c >= 0 && c < filled.length)) return { err: 'Chữ cái đúng phải là một phương án đã điền.', focus: p + 'C' };
+      return { q: { text: t, answer: filled[c], options: filled, correct: c } };
+    }
+    var a = v(p + 'A'); if (!a) return { err: 'Hãy gõ đáp án.', focus: p + 'A' };
+    return { q: { text: t, answer: a, options: null, correct: -1 } };
+  }
+  function addTyped() {
+    collect();
+    var r = readNew(); if (r.err) { toast(r.err); var f = doc.getElementById(r.focus); if (f) f.focus(); return; }
+    addOwn([r.q]); saved = null; render(); var q = doc.getElementById('bkNewQ'); if (q) q.focus();
+  }
+  function runAi() {
+    collect();
+    var A = ai(); if (!A || typeof A.quickQuestions !== 'function') { aiNote = { bad: true, text: 'App chưa tải xong Trợ lý AI. Hãy tải lại trang.' }; render(); return; }
+    if (!cfg.ai.topic) { aiNote = { bad: true, text: 'Hãy gõ bài hoặc chủ đề, ví dụ "Phép nhân với số có hai chữ số".' }; render(); var tp = doc.getElementById('bkAiTopic'); if (tp) tp.focus(); return; }
+    aiBusy = true; aiNote = { text: 'AI đang soạn ' + cfg.ai.count + ' câu… (thường mất 10–40 giây)' }; render();
+    A.quickQuestions({ grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject, topic: cfg.ai.topic, count: cfg.ai.count, kind: abcd() ? 'ABCD' : 'SHORT', level: 'ALL',
+      focus: abcd() ? 'Câu hỏi dùng cho trò chơi bảng con: học sinh chỉ viết một chữ cái A, B, C hoặc D, nên câu hỏi phải ngắn, đọc trên màn hình chiếu là hiểu.' : 'Câu hỏi dùng cho trò chơi bảng con: học sinh viết câu trả lời lên bảng con rồi giơ lên. Đáp án (answerText) phải thật ngắn và chỉ có một cách đúng: một số, một phép tính, hoặc 1–3 từ; không hỏi câu cần giải thích dài.' })
+      .then(function (res) {
+        var items = res.list.map(fromDraft).filter(function (q) { return q.text && q.answer; });
+        addOwn(items); saved = null;
+        aiNote = { text: 'AI đã soạn ' + items.length + ' câu, đã thêm vào danh sách bên dưới. Thầy cô xem lại, câu nào chưa ổn thì bấm ✕ để bỏ.' };
+      })
+      .catch(function (e) {
+        var key = /KEY|configured|OLD_SERVER|NO_AI/i.test(String(e && (e.code || '') + ' ' + (e.message || '')));
+        aiNote = { bad: true, key: key, text: (e && e.message) || 'AI gặp lỗi. Hãy thử lại.' };
+      })
+      .then(function () { aiBusy = false; if (game().type === TYPE && !S) render(); });
+  }
+  function saveOwn() {
+    collect();
+    var A = ai(), list = ownList(); if (!list.length) { toast('Chưa có câu hỏi để lưu.'); return; }
+    if (!A || typeof A.saveQuestions !== 'function') { toast('App chưa tải xong phần Kho. Hãy tải lại trang.'); return; }
+    var nameEl = doc.getElementById('bkSetName'), name = nameEl ? nameEl.value.trim() : '';
+    A.saveQuestions(list.map(toDraft), { grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject || 'Toán', topic: cfg.ai.topic || 'Bảng con thông minh' }, name || ('Bảng con · ' + (cfg.ai.topic || new Date().toLocaleDateString('vi-VN'))))
+      .then(function (set) { saved = { name: set.name, n: set.questions.length }; toast('Đã lưu bộ "' + set.name + '" (' + set.questions.length + ' câu) vào Kho câu hỏi.'); render(); })
+      .catch(function (e) { toast((e && e.message) || 'Chưa lưu được.'); });
+  }
+  /* Đang chơi: thêm một câu nghĩ ra tại lớp, chèn ngay sau câu đang chiếu. */
+  function addBox() {
+    var box = doc.getElementById('bkAddBox'); if (!box) return;
+    box.innerHTML = S && S.adding ? '<div class="bk-add"><b>＋ Câu mới</b>' + newRowHtml('bkMid') + '<div class="bk-row"><button class="btn color" type="button" data-bk="midnow">▶ Thêm và chiếu ngay</button><button class="btn soft" type="button" data-bk="midadd">Thêm làm câu tiếp theo</button><button class="btn soft" type="button" data-bk="midclose">Đóng</button></div></div>' : '';
+    var q = doc.getElementById('bkMidQ'); if (q) q.focus();
+  }
+  function addMid(now) {
+    var r = readNew('bkMid'); if (r.err) { toast(r.err); var f = doc.getElementById(r.focus); if (f) f.focus(); return; }
+    r.q.added = true; S.questions.splice(S.q + 1, 0, r.q); S.adding = false; addBox();
+    if (now) next(); else { toast('Đã thêm làm câu ' + (S.q + 2) + '.'); paint(); }
+  }
+  function saveAdded() {
+    var A = ai(), list = S ? S.questions.filter(function (q) { return q.added; }) : []; if (!list.length) return;
+    if (!A || typeof A.saveQuestions !== 'function') { toast('App chưa tải xong phần Kho. Hãy tải lại trang.'); return; }
+    A.saveQuestions(list.map(toDraft), { grade: cfg.ai.grade || gradeNow(), subject: cfg.ai.subject || 'Toán', topic: cfg.ai.topic || 'Bảng con thông minh' }, 'Bảng con · câu thêm ngày ' + new Date().toLocaleDateString('vi-VN'))
+      .then(function (set) { S.savedAdded = set.name; toast('Đã lưu ' + set.questions.length + ' câu vào Kho: "' + set.name + '".'); var b = doc.querySelector('[data-bk="saveadded"]'); if (b) { b.disabled = true; b.textContent = '✓ Đã lưu vào Kho'; } })
+      .catch(function (e) { toast((e && e.message) || 'Chưa lưu được.'); });
+  }
+  function removeOwn(i) { var l = ownList(); l.splice(i, 1); setOwn(l); saved = null; render(); }
 
   /* ---------- Ảnh ---------- */
   function shrink(src, maxSide) {
@@ -312,8 +403,44 @@
       + '.bk-form label{display:block;font-weight:700;margin:10px 0 4px}.bk-form textarea{width:100%;min-height:120px;border:2px solid #ddd6fe;border-radius:12px;padding:10px;font:inherit;box-sizing:border-box}'
       + '.bk-end table{border-collapse:collapse;width:100%}.bk-end td,.bk-end th{border:1px solid #e2e8f0;padding:6px 8px;text-align:center}.bk-end td:nth-child(2){text-align:left}'
       + 'body.hmv-game-full .bk-game .page-title p{display:none}body.hmv-game-full .bk-cam video{max-height:52vh}'
-      + '@media(max-width:900px){.bk-stage{grid-template-columns:1fr}}';
+      + '.bk-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bk-tabs button{border:2px solid #ddd6fe;background:#faf5ff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;color:#5b21b6;cursor:pointer}.bk-tabs button.on{background:#6d28d9;border-color:#6d28d9;color:#fff}'
+      + '.bk-new{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end}.bk-new.abcd{grid-template-columns:repeat(4,minmax(0,1fr))}.bk-new.abcd .wide{grid-column:1/-1}'
+      + '.bk-new input,.bk-new select,.bk-ai input,.bk-ai select{width:100%;box-sizing:border-box;border:2px solid #ddd6fe;border-radius:12px;padding:9px 10px;font:inherit;background:#fff}.bk-new label,.bk-ai label{margin:0 0 4px;font-size:14px}'
+      + '.bk-ai{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,2fr) 100px;gap:8px;align-items:end}.bk-ai .wide{grid-column:1/-1}'
+      + '.bk-note{border-radius:12px;padding:8px 12px;background:#eef2ff;color:#3730a3;font-weight:600;margin-top:8px}.bk-note.bad{background:#fef2f2;color:#b91c1c}'
+      + '.bk-own{margin-top:12px;border:2px dashed #c4b5fd;border-radius:14px;padding:10px 12px;background:#fdfcff}.bk-own ol{margin:6px 0;padding-left:24px;max-height:280px;overflow:auto}.bk-own li{padding:4px 0;border-bottom:1px solid #f1f5f9;display:flex;gap:8px;align-items:center;justify-content:space-between}'
+      + '.bk-own li .t{flex:1;min-width:0}.bk-own li .a{color:#15803d;font-weight:800}.bk-own li .ai{font-size:12px;background:#ede9fe;color:#6d28d9;border-radius:6px;padding:0 5px;margin-left:4px}.bk-x{border:0;background:#fee2e2;color:#b91c1c;border-radius:8px;width:30px;height:30px;cursor:pointer;font-weight:900;flex:none}'
+      + '.bk-ownhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.bk-save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.bk-save input{flex:1;min-width:180px;border:2px solid #ddd6fe;border-radius:12px;padding:8px 10px;font:inherit}'
+      + '.bk-form details{margin-top:12px}.bk-form summary{cursor:pointer;font-weight:700;color:#5b21b6}'
+      + '.bk-add{margin-top:10px;border:2px dashed #c4b5fd;border-radius:14px;padding:10px 12px;background:#faf5ff}'
+      + '@media(max-width:900px){.bk-stage{grid-template-columns:1fr}}@media(max-width:640px){.bk-new,.bk-new.abcd{grid-template-columns:1fr 1fr}.bk-new .wide,.bk-new .q{grid-column:1/-1}.bk-ai{grid-template-columns:1fr 1fr}.bk-ai .tp{grid-column:1/-1}}';
     doc.head.appendChild(st);
+  }
+  function newRowHtml(prefix) {
+    var p = prefix || 'bkNew';
+    if (abcd()) return '<div class="bk-new abcd"><label class="wide">Câu hỏi<input id="' + p + 'Q" placeholder="Ví dụ: 3 + 4 = ?" autocomplete="off"></label>'
+      + LET.map(function (L, i) { return '<label>' + L + '<input id="' + p + 'A' + i + '" placeholder="Phương án ' + L + (i > 1 ? ' (có thể bỏ trống)' : '') + '" autocomplete="off"></label>'; }).join('')
+      + '<label>Chữ đúng<select id="' + p + 'C">' + LET.map(function (L, i) { return '<option value="' + i + '">' + L + '</option>'; }).join('') + '</select></label></div>';
+    return '<div class="bk-new"><label class="q">Câu hỏi<input id="' + p + 'Q" placeholder="Ví dụ: 25 × 4 = ?" autocomplete="off"></label><label>Đáp án<input id="' + p + 'A" placeholder="100" autocomplete="off"></label>' + (prefix ? '' : '<button class="btn color" type="button" data-bk="add">＋ Thêm</button>') + '</div>';
+  }
+  function qBoxHtml(src) {
+    var own = ownList(), subs = (ai() && ai().subjects) || ['Toán', 'Tiếng Việt', 'Khoa học', 'Lịch sử và Địa lí', 'Đạo đức', 'Tự nhiên và Xã hội', 'Tin học', 'Công nghệ', 'Tiếng Anh'];
+    var g = cfg.ai.grade || gradeNow();
+    var typed = newRowHtml() + (abcd() ? '<div class="bk-row"><button class="btn color" type="button" data-bk="add">＋ Thêm câu</button></div>' : '') + '<p class="bk-tip">Gõ xong bấm <b>Enter</b> là thêm câu, con trỏ quay về ô câu hỏi để gõ tiếp.</p>';
+    var aiForm = '<div class="bk-ai"><label>Lớp<select id="bkAiGrade">' + ['1', '2', '3', '4', '5'].map(function (x) { return '<option' + (x === g ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>'
+      + '<label>Môn<select id="bkAiSubject">' + subs.map(function (x) { return '<option' + (x === cfg.ai.subject ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>'
+      + '<label class="tp">Bài / chủ đề<input id="bkAiTopic" value="' + esc(cfg.ai.topic) + '" placeholder="Ví dụ: Nhân với số có hai chữ số" autocomplete="off"></label>'
+      + '<label>Số câu<select id="bkAiCount">' + ['3', '5', '8', '10'].map(function (x) { return '<option' + (x === String(cfg.ai.count) ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label></div>'
+      + '<div class="bk-row"><button class="btn color" type="button" data-bk="ai"' + (aiBusy ? ' disabled' : '') + '>' + (aiBusy ? '⏳ AI đang soạn…' : '✨ Soạn câu hỏi') + '</button><span class="bk-tip" style="margin:0">' + (abcd() ? 'AI soạn câu trắc nghiệm A–D.' : 'AI soạn câu có đáp án ngắn (số, phép tính, 1–3 từ) để viết lên bảng.') + '</span></div>'
+      + (aiNote ? '<div class="bk-note' + (aiNote.bad ? ' bad' : '') + '">' + esc(aiNote.text) + (aiNote.key ? ' <button class="btn soft" type="button" data-bk="aikey">🔑 Kết nối Gemini</button>' : '') + '</div>' : '');
+    var list = own.length ? '<div class="bk-own"><div class="bk-ownhead"><b>Câu tự tạo: ' + own.length + ' câu</b><span><button class="btn soft" type="button" data-bk="clear">🗑 Xóa hết</button></span></div><ol>'
+      + own.map(function (q, i) { return '<li><span class="t">' + esc(q.text) + (q.options ? ' <small>(' + q.options.map(function (o, k) { return LET[k] + '. ' + esc(o); }).join(' · ') + ')</small>' : '') + ' → <span class="a">' + (q.options ? LET[q.correct] + '. ' : '') + esc(q.answer) + '</span></span><button type="button" class="bk-x" data-bk-del="' + i + '" title="Bỏ câu này" aria-label="Bỏ câu ' + (i + 1) + '">✕</button></li>'; }).join('') + '</ol>'
+      + '<div class="bk-save"><input id="bkSetName" placeholder="Tên bộ khi lưu, ví dụ: Toán 4 · Nhân với số có hai chữ số" value="' + esc(cfg.ai.topic ? 'Bảng con · ' + cfg.ai.topic : '') + '"><button class="btn soft" type="button" data-bk="save">💾 Lưu vào Kho</button></div>'
+      + (saved ? '<div class="bk-note">✓ Đã lưu bộ “' + esc(saved.name) + '” (' + saved.n + ' câu) vào Kho câu hỏi.</div>' : '<p class="bk-tip">Không lưu cũng chơi được. Lưu vào Kho thì lần sau và các trò khác dùng lại được.</p>') + '</div>' : '';
+    return '<div class="bk-box bk-form"><h3 style="margin-top:0">Câu hỏi</h3><p style="margin:0">Đang dùng: <b>' + esc(src.name) + '</b> · ' + src.list.length + ' câu' + (own.length ? ' (chơi hết các câu tự tạo).' : abcd() ? ' trắc nghiệm.' : '. Với câu trắc nghiệm, học sinh viết nội dung đáp án đúng.') + '</p>'
+      + '<h4 style="margin:12px 0 0">⚡ Tạo câu hỏi nhanh</h4><div class="bk-tabs" role="tablist"><button type="button" data-bk="tab" data-tab="type" class="' + (tab === 'type' ? 'on' : '') + '">✍ Gõ nhanh</button><button type="button" data-bk="tab" data-tab="ai" class="' + (tab === 'ai' ? 'on' : '') + '">🤖 AI soạn giúp</button></div>'
+      + (tab === 'ai' ? aiForm : typed) + list
+      + '<details' + (own.length ? '' : '') + '><summary>📋 Dán nhiều câu một lúc</summary><label for="bkOwn">Mỗi dòng một câu (để trống thì dùng bộ câu hỏi ở trên):<br><small style="font-weight:400">Viết đáp án: <code>Câu hỏi | Đáp án</code> · Chọn A–D: <code>Câu hỏi | phương án A | B | C | D | chữ đúng</code>, ví dụ <code>3 + 4 = ? | 6 | 7 | 8 | 9 | B</code></small></label><textarea id="bkOwn" placeholder="25 × 4 = ? | 100\nViết từ trái nghĩa với &quot;chăm chỉ&quot; | lười biếng">' + esc(cfg.own) + '</textarea><div class="bk-row"><button class="btn soft" type="button" data-bk="paste">✓ Cập nhật danh sách</button></div></details>';
   }
   function setupHtml() {
     var src = source(), r = roster();
@@ -326,10 +453,9 @@
       + '<p class="bk-tip">Cần khóa Gemini (mục Trợ lý AI › Cài đặt). Ảnh chỉ gửi cho AI để đọc, app không lưu ảnh.</p></div>'
       + '<div class="bk-box bk-form"><h3 style="margin-top:0">Kiểu trả lời</h3><select id="bkMode"><option value="text"' + (abcd() ? '' : ' selected') + '>✍ Viết đáp án (số, từ, phép tính) – lớp 2 trở lên</option><option value="abcd"' + (abcd() ? ' selected' : '') + '>🔠 Chọn A, B, C, D – viết một chữ in hoa (hợp cả lớp 1)</option></select>'
       + '<p class="bk-tip">' + (abcd() ? 'Màn hình hiện 4 phương án như Chế độ giấy. Các em chỉ viết một chữ in hoa A, B, C hoặc D thật to; app tự chấm theo chữ cái.' : 'Các em viết nội dung câu trả lời; AI chấp nhận cách viết tương đương (7 và bảy…).') + '</p></div>'
-      + '<div class="bk-box bk-form"><h3 style="margin-top:0">Câu hỏi</h3><p style="margin:0">Đang dùng: <b>' + esc(src.name) + '</b> · ' + src.list.length + ' câu' + (abcd() ? ' trắc nghiệm.' : '. Với câu trắc nghiệm, học sinh viết nội dung đáp án đúng.') + '</p>'
-      + '<label for="bkOwn">Hoặc tự nhập câu hỏi, mỗi dòng một câu (để trống thì dùng bộ câu hỏi ở trên):<br><small style="font-weight:400">Viết đáp án: <code>Câu hỏi | Đáp án</code> · Chọn A–D: <code>Câu hỏi | phương án A | B | C | D | chữ đúng</code>, ví dụ <code>3 + 4 = ? | 6 | 7 | 8 | 9 | B</code></small></label><textarea id="bkOwn" placeholder="25 × 4 = ? | 100\nViết từ trái nghĩa với &quot;chăm chỉ&quot; | lười biếng">' + esc(cfg.own) + '</textarea>'
+      + qBoxHtml(src)
       + '<label for="bkSound">Âm thanh và hiệu ứng</label><select id="bkSound"><option value="1"' + (cfg.sound ? ' selected' : '') + '>🔊 Bật</option><option value="0"' + (cfg.sound ? '' : ' selected') + '>🔇 Tắt</option></select>'
-      + '<label for="bkCount">Số câu</label><select id="bkCount">' + ['5', '10', '15', 'all'].map(function (v) { return '<option value="' + v + '"' + (cfg.count === v ? ' selected' : '') + '>' + (v === 'all' ? 'Tất cả' : v + ' câu') + '</option>'; }).join('') + '</select></div>'
+      + '<label for="bkCount">Số câu (khi dùng bộ trong Kho)</label><select id="bkCount">' + ['5', '10', '15', 'all'].map(function (v) { return '<option value="' + v + '"' + (cfg.count === v ? ' selected' : '') + '>' + (v === 'all' ? 'Tất cả' : v + ' câu') + '</option>'; }).join('') + '</select></div>'
       + '<div class="bk-box"><h3 style="margin-top:0">Số thẻ của học sinh (' + r.length + ' em)</h3>' + (r.length ? '<div class="bk-grid">' + r.map(function (s) { return '<div class="bk-st"><i>' + s.no + '</i><span class="nm">' + esc(s.name) + '</span></div>'; }).join('') + '</div>' : '<p>Lớp chưa có danh sách học sinh. Vào mục Lớp học để nhập trước.</p>')
       + '<div class="bk-row"><button class="btn color" data-bk="start"' + (r.length ? '' : ' disabled') + '>▶ Bắt đầu</button></div></div></div>';
   }
@@ -338,7 +464,7 @@
       + '<div class="bk-stage"><section><div class="bk-box"><div class="bk-head"><span id="bkNo"></span><span id="bkBusy"></span></div><div class="bk-q" id="bkQ"></div><div id="bkAnsWrap"></div>'
       + '<div class="bk-row"><button class="btn color" data-bk="cam" id="bkCamBtn">📷 Mở camera</button><button class="btn color" data-bk="snap" id="bkSnap" style="display:none">📸 Chụp</button>'
       + '<label class="btn soft" style="cursor:pointer">🖼 Chọn ảnh<input type="file" id="bkFile" accept="image/*" capture="environment" multiple hidden></label>'
-      + '<button class="btn soft" data-bk="show" id="bkShowBtn">👁 Hiện đáp án</button><button class="btn color" data-bk="next" id="bkNext">Câu tiếp theo ▶</button></div>'
+      + '<button class="btn soft" data-bk="show" id="bkShowBtn">👁 Hiện đáp án</button><button class="btn color" data-bk="next" id="bkNext">Câu tiếp theo ▶</button><button class="btn soft" data-bk="newq" title="Thêm câu hỏi nghĩ ra tại lớp">＋ Câu mới</button></div><div id="bkAddBox"></div>'
       + '<div class="bk-cam" id="bkCam" style="display:none"><video id="bkVideo" autoplay playsinline muted></video><div id="bkFlash"></div></div><div class="bk-shots" id="bkShots"></div></div></section>'
       + '<aside><div class="bk-box bk-phone"><div class="qr" data-bk-qr title="Bấm để phóng to" data-bk="qr"></div><div><b>📱 Chụp bằng điện thoại</b><p data-bk-link></p><p class="bk-tip">Quét mã, chụp lớp trên điện thoại, ảnh tự gửi về đây. Mã phòng <b data-bk-code></b></p><button class="btn soft" data-bk="qr">⛶ Mã QR lớn</button></div></div>'
       + '<div class="bk-box"><div class="bk-sum" id="bkSum"></div><div class="bk-grid" id="bkGrid"></div><p class="bk-tip">Bấm vào tên để đổi: đúng → sai → chưa có. Viền cam: AI chưa chắc, nên xem lại.</p></div></aside></div></div>';
@@ -384,7 +510,7 @@
     var podium = top.length ? '<div class="bk-box"><h3 style="margin:0 0 6px;text-align:center">🏆 Vinh danh</h3><div class="bk-podium">' + order.filter(function (o) { return o[0]; }).map(function (o) { return '<div class="bk-pod ' + o[1] + '"><div class="nm">' + o[2] + ' ' + esc(o[0].s.name) + '</div><div class="sc">' + o[0].right + '/' + n + ' câu đúng</div><div class="bx">' + (o[1] === 'p1' ? '1' : o[1] === 'p2' ? '2' : '3') + '</div></div>'; }).join('') + '</div>'
       + (same.length ? '<p style="text-align:center;margin:8px 0 0;font-weight:700">🌟 Cùng đạt ' + top[top.length - 1].right + '/' + n + ': ' + same.slice(0, 20).map(function (r) { return esc(r.s.name); }).join(', ') + (same.length > 20 ? ' và ' + (same.length - 20) + ' bạn khác' : '') + '</p>' : '')
       + '<p class="bk-praise">' + esc(className()) + ' đúng ' + S.pct + '% – ' + (S.pct >= 90 ? 'Tuyệt vời! 🌟' : S.pct >= 70 ? 'Rất giỏi! 👏' : S.pct >= 50 ? 'Cố gắng tốt! 💪' : 'Cùng ôn lại nhé! 💡') + '</p></div>' : '';
-    return '<div class="bk-game bk-end"><div class="page-title"><div><h2>🧑‍🏫 Bảng con thông minh · Kết quả</h2><p>' + esc(className()) + ' · ' + esc(S.sourceName) + '</p></div><div class="toolbar"><button class="btn color" data-bk="csv">⇩ Tải bảng kết quả (Excel)</button><button class="btn soft" data-bk="again">↻ Chơi lại</button><button class="btn soft" onclick="gameBack()">← Thư viện</button></div></div>'
+    return '<div class="bk-game bk-end"><div class="page-title"><div><h2>🧑‍🏫 Bảng con thông minh · Kết quả</h2><p>' + esc(className()) + ' · ' + esc(S.sourceName) + '</p></div><div class="toolbar"><button class="btn color" data-bk="csv">⇩ Tải bảng kết quả (Excel)</button>' + (S.questions.some(function (q) { return q.added; }) ? '<button class="btn soft" data-bk="saveadded"' + (S.savedAdded ? ' disabled>✓ Đã lưu vào Kho' : '>💾 Lưu ' + S.questions.filter(function (q) { return q.added; }).length + ' câu vừa thêm vào Kho') + '</button>' : '') + '<button class="btn soft" data-bk="again">↻ Chơi lại</button><button class="btn soft" onclick="gameBack()">← Thư viện</button></div></div>'
       + podium + '<div class="bk-box" style="overflow:auto"><table><thead><tr><th>Thẻ</th><th>Học sinh</th><th>Đúng</th>' + S.questions.map(function (q, i) { return '<th title="' + esc(q.text) + '">C' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>'
       + rows.map(function (r) { return '<tr><td>' + r.s.no + '</td><td>' + esc(r.s.name) + '</td><td><b>' + r.right + '/' + n + '</b></td>' + r.html + '</tr>'; }).join('') + '</tbody></table></div></div>';
   }
@@ -401,16 +527,20 @@
   }
 
   /* ---------- Điều khiển ---------- */
-  function collect() {
-    var o = doc.getElementById('bkOwn'), c = doc.getElementById('bkCount'), md = doc.getElementById('bkMode');
-    if (o) cfg.own = o.value; if (c) cfg.count = c.value; if (md) cfg.mode = md.value === 'abcd' ? 'abcd' : 'text'; var sd = doc.getElementById('bkSound'); if (sd) cfg.sound = sd.value !== '0'; write(SKEY, cfg);
+  /* Ô dán nhiều câu chỉ được đọc khi chính nó đổi, bấm Cập nhật hoặc Bắt đầu: vẽ lại khung lúc ô cũ đang bị gỡ không được ghi đè câu vừa thêm. */
+  function collect(withOwn) {
+    var o = withOwn ? doc.getElementById('bkOwn') : null, c = doc.getElementById('bkCount'), md = doc.getElementById('bkMode');
+    if (o) cfg.own = o.value; if (c) cfg.count = c.value; if (md) cfg.mode = md.value === 'abcd' ? 'abcd' : 'text'; var sd = doc.getElementById('bkSound'); if (sd) cfg.sound = sd.value !== '0';
+    var ag = doc.getElementById('bkAiGrade'), as = doc.getElementById('bkAiSubject'), at = doc.getElementById('bkAiTopic'), ac = doc.getElementById('bkAiCount');
+    if (ag) cfg.ai.grade = ag.value; if (as) cfg.ai.subject = as.value; if (at) cfg.ai.topic = at.value.trim().slice(0, 200); if (ac) cfg.ai.count = ac.value;
+    write(SKEY, cfg);
   }
   function begin() {
-    collect();
+    collect(true);
     var src = source(), r = roster();
     if (!src.list.length) { toast('Chưa có câu hỏi. Hãy nhập câu hỏi theo dạng “Câu hỏi | Đáp án”.'); return; }
     if (!r.length) { toast('Lớp chưa có danh sách học sinh.'); return; }
-    var n = cfg.count === 'all' ? src.list.length : Math.min(src.list.length, Number(cfg.count) || 10);
+    var n = cfg.count === 'all' || ownList().length ? src.list.length : Math.min(src.list.length, Number(cfg.count) || 10);
     S = { mode: cfg.mode, questions: src.list.slice(0, n), sourceName: src.name, roster: r, q: 0, phase: 'answer', res: {}, photos: {}, show: false };
     win.classroomGame = { type: TYPE, started: true };
     var g = games(); if (g) g.innerHTML = playHtml(); paint(); tone('start');
@@ -420,7 +550,7 @@
     if (!S) return;
     if (busy && !win.confirm('AI vẫn đang đọc ảnh. Chuyển câu thì kết quả đang đọc sẽ bị bỏ. Vẫn chuyển?')) return;
     if (S.q + 1 >= S.questions.length) { finish(); return; }
-    S.q++; S.show = false; S.hold = {}; stopFx(); tone('start'); paint(); pushState();
+    S.q++; S.show = false; S.hold = {}; S.adding = false; stopFx(); tone('start'); paint(); addBox(); pushState();
   }
   function finish() { if (!S) return; stopCam(); S.phase = 'end'; paint(); pushState(); setTimeout(closeLink, 4000); try { var gm = games(); if (gm && gm.scrollIntoView && !doc.body.classList.contains('hmv-game-full')) gm.scrollIntoView({ block: 'start' }); else win.scrollTo(0, 0); } catch (e) {} setTimeout(fxEnd, 150); }
   function toggle(no) {
@@ -440,10 +570,23 @@
 
   doc.addEventListener('click', function (e) {
     if (game().type !== TYPE) return;
+    var del = e.target.closest('[data-bk-del]'); if (del && !S) { removeOwn(Number(del.dataset.bkDel)); return; }
     var st = e.target.closest('[data-bk-st]'); if (st && S && S.phase === 'answer') { toggle(Number(st.dataset.bkSt)); return; }
     var b = e.target.closest('[data-bk]'); if (!b) return;
     var act = b.dataset.bk;
     if (act === 'start') begin();
+    else if (act === 'add') addTyped();
+    else if (act === 'tab') { collect(); tab = b.dataset.tab === 'ai' ? 'ai' : 'type'; render(); }
+    else if (act === 'ai') { if (!aiBusy) runAi(); }
+    else if (act === 'aikey') { var A = ai(); if (A && A.open) A.open('setup'); }
+    else if (act === 'save') saveOwn();
+    else if (act === 'clear') { if (win.confirm('Xóa hết ' + ownList().length + ' câu tự tạo? (Bộ đã lưu trong Kho vẫn còn.)')) { cfg.own = ''; write(SKEY, cfg); saved = null; render(); } }
+    else if (act === 'paste') { collect(true); saved = null; render(); }
+    else if (act === 'newq') { S.adding = !S.adding; addBox(); }
+    else if (act === 'midadd') addMid(false);
+    else if (act === 'midnow') addMid(true);
+    else if (act === 'midclose') { S.adding = false; addBox(); }
+    else if (act === 'saveadded') saveAdded();
     else if (act === 'cam') { if (stream) { stopCam(); paint(); } else openCam(); }
     else if (act === 'snap') snap();
     else if (act === 'show') { S.show = !S.show; S.hold = {}; paint(); if (S.show) fxShow(); }
@@ -459,7 +602,15 @@
       var files = Array.prototype.slice.call(e.target.files || []).slice(0, 4); e.target.value = '';
       files.forEach(function (f) { fileToData(f).then(addPhoto).catch(function () { toast('Không đọc được ảnh ' + f.name); }); });
     } else if (e.target.id === 'bkMode') { collect(); render(); }
+    else if (e.target.id === 'bkOwn') { collect(true); saved = null; }
     else if (/^bk/.test(e.target.id)) collect();
+  });
+  doc.addEventListener('keydown', function (e) {
+    if (game().type !== TYPE || e.key !== 'Enter' || e.isComposing) return;
+    var id = e.target && e.target.id || '';
+    if (/^bkNew/.test(id) && !S) { e.preventDefault(); if (id === 'bkNewQ' && !abcd() && !String(doc.getElementById('bkNewA').value || '').trim()) doc.getElementById('bkNewA').focus(); else addTyped(); }
+    else if (/^bkMid/.test(id) && S) { e.preventDefault(); addMid(false); }
+    else if (id === 'bkAiTopic' && !S) { e.preventDefault(); if (!aiBusy) runAi(); }
   });
   doc.addEventListener('keydown', function (e) {
     if (game().type !== TYPE || !S || S.phase !== 'answer' || !stream) return;
@@ -492,5 +643,5 @@
   function redraw() { try { if (!game().type && typeof win.renderGames === 'function' && doc.querySelector('#games .game-library')) win.renderGames(); } catch (e) {} decorate(); }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', redraw); else setTimeout(redraw, 0);
 
-  win.hmvBangCon = { state: function () { return S; }, addPhoto: addPhoto, toggle: toggle };
+  win.hmvBangCon = { state: function () { return S; }, addPhoto: addPhoto, toggle: toggle, ownList: ownList };
 })();
