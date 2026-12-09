@@ -174,7 +174,10 @@
     var touched = res.ls.map(function (k) { return k.slice(3); }), wk = activeWorkspaceKey();
     try {
       /* Biến students/scoreData/questionData là biến toàn cục của index.html. */
-      if (wk && touched.indexOf(wk) >= 0) {
+      /* 2.73: app tự đọc lại lớp đang chọn (kể cả khi dữ liệu lớp nằm dưới mã tài khoản khác). */
+      if (typeof win.hmvReloadWorkspace === 'function' && touched.some(function (k) { return k.indexOf('tk_workspace_') === 0; })) {
+        win.hmvReloadWorkspace();
+      } else if (wk && touched.indexOf(wk) >= 0) {
         var x = JSON.parse(win.localStorage.getItem(wk) || 'null');
         if (x && Array.isArray(x.students)) { students = x.students; scoreData = x.scores || scoreData; questionData = x.questions || questionData; } // eslint-disable-line no-undef
       } else if (!wk && touched.indexOf('tk_students') >= 0) {

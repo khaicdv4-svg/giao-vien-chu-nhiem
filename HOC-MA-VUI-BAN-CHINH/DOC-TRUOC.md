@@ -6,6 +6,16 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.73 – Lưu danh sách theo lớp, 5–6 nhóm (09/12/2026)
+- Lỗi: khi lớp đang chọn chưa có khóa `tk_workspace_…`, app ở "legacyMode" và `saveWorkspace()` ghi vào khóa chung `tk_students`. Thêm danh sách cho lớp 4.2 rồi chuyển 4.3 (danh sách rỗng) và thêm tiếp thì `tk_students` bị đè; mở lại app hay chuyển lớp thì `loadWorkspace` không thấy khóa lớp nên ra rỗng. Đồng bộ chỉ chuyển một khóa `tk_students` nên điện thoại cũng sai.
+- Sửa (`index.html`, khối Workspace): `saveWorkspace()` luôn ghi `tk_workspace_<user>_<năm>_<lớp>`; bỏ qua khi lớp chưa có khóa và danh sách, câu hỏi đều rỗng (tránh lớp rỗng đè lớp thật qua đồng bộ). Không xóa `tk_students`.
+- Tự chuyển dữ liệu cũ: lúc mở app, lớp đang chọn chưa có khóa mà `tk_students` có danh sách thì chép vào lớp đó, kèm `tk_migration_backup_…` (source `auto-2.73`). Bỏ qua nếu đúng danh sách đó đã có ở một khóa lớp khác (vừa nhận qua đồng bộ).
+- `readWorkspace()` tìm thêm cùng năm học + lớp dưới mã tài khoản khác (đổi "Mã người dùng Google" trong Hồ sơ, hoặc máy khác), chọn bản `updatedAt` mới nhất.
+- `window.hmvReloadWorkspace()`: `dong-bo.js` gọi khi nhận bất kỳ khóa `tk_workspace_…` để vẽ lại lớp đang mở.
+- 5–6 đội: hàm chung `hmvTeamPad(set, def)` bù tên/màu/biểu tượng/phím cho đội 5, 6 khi thiết lập cũ chỉ lưu 4. Ai nhanh hơn (phím đội 5, 6: X, L), Đường đua, Hộp quà, Lật mảnh ghép: tối đa 6. `gio-tay-gianh-quyen.js`: 6 vùng camera, phím 1–6. Chia nhóm 2–6, cột Tổ 1–6. Kéo co giữ 2–4 (thể thức bán kết/chung kết).
+- CSS cuối `ban-chinh.css`: ô điểm 6 đội một hàng trên máy chiếu, tên đội trong vùng camera thu nhỏ khi 5–6 đội.
+- Kiểm thử: `kiem-thu/luu-lop-6-nhom.cjs` 13/13 (bản cũ trượt ngay bài đầu). `dong-bo-qr.cjs` 13/14 (bài còn lại thiếu gói `pngjs` trên máy kiểm thử, không liên quan), `tro-choi-chung` 6/6, `t-tug` 44/44, `t-dien-thoai` 14/14. `t-tro-moi` lỗi sẵn từ trước (bản cũ cũng lỗi).
+
 ## Bản 2.72 – Thẻ Đồng bộ ra Trang chủ (08/12/2026)
 - qr-experiences.js: khung "Trải nghiệm HỌC MÀ VUI" có thêm `#hmvQrHomeRow` (flex, xuống dòng trên điện thoại) chứa ô QR của app; tạo xong phát sự kiện `hmv-qr-home-ready`.
 - dong-bo.js: `mountCard()` đặt `#dongBoCard` (class `db-card db-home`) vào `#hmvQrHomeRow`; nghe `hmv-qr-home-ready` để gắn lại nếu Trang chủ vẽ lại. Không có khung đó thì đặt trong Cài đặt như cũ. Cài đặt còn thẻ lối tắt `#dongBoLoiTat` (nút `data-db="goto"`). Ghép bằng link `#ghep=` giờ mở Trang chủ và cuộn tới thẻ.

@@ -3,6 +3,11 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.73 (09/12/2026)
+- Sửa lỗi mất danh sách học sinh: trước đây thêm danh sách cho nhiều lớp thì lớp sau đè lên lớp trước, mở lại app chỉ còn một lớp hoặc trống. Nay mỗi lớp lưu riêng, đồng bộ sang điện thoại đủ từng lớp.
+- Danh sách cũ bị kẹt do lỗi trên được tự chuyển vào lớp đang chọn (có bản sao lưu trên máy).
+- Thêm 5 nhóm và 6 nhóm: Chia nhóm, cột Tổ trong danh sách lớp, các trò chơi Ai nhanh hơn, Đường đua, Hộp quà, Lật mảnh ghép, Giơ tay giành quyền. Kéo co giữ 2–4 đội.
+
 ## 2.72 (08/12/2026)
 - Thẻ Đồng bộ máy tính – điện thoại chuyển ra cuối Trang chủ, nằm cạnh mã QR "Quét để trải nghiệm". Trong Cài đặt còn nút "Mở thẻ Đồng bộ" dẫn tới đó.
 
