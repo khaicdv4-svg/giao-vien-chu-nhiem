@@ -10,7 +10,7 @@
 
   var ORDER = ['ABCD', 'TRUEFALSE', 'MULTI', 'FILL', 'SHORT', 'MATCHING', 'OPEN', 'SINGLE'];
   var TYPES = {
-    ABCD: { label: 'A–B–C–D', icon: '🔠', hint: 'Bốn lựa chọn, một đáp án đúng' },
+    ABCD: { label: 'A–B–C–D', icon: '🔠', hint: 'Bốn lựa chọn (lớp 1–3 được ba), một đáp án đúng' },
     TRUEFALSE: { label: 'Đúng/Sai', icon: '✅', hint: 'Hai lựa chọn Đúng hoặc Sai' },
     MULTI: { label: 'Nhiều đáp án', icon: '☑️', hint: 'Từ hai đáp án đúng trở lên' },
     FILL: { label: 'Điền khuyết', icon: '✏️', hint: 'Điền số hoặc từ vào chỗ trống' },
@@ -28,18 +28,19 @@
   function keysOf(q) { return Array.isArray(q.correctAnswers) && q.correctAnswers.length ? q.correctAnswers : Number.isInteger(q.correct) ? [q.correct] : []; }
   function textOf(q) { return String(q.text || q.question || ''); }
 
+  function abc3(q) { return typeof window !== 'undefined' && typeof window.hmvAbcOk === 'function' && window.hmvAbcOk(3, q); }
   /* Dạng hiển thị. Câu một đáp án có đúng bốn lựa chọn được gọi là A–B–C–D; câu giáo viên chấm là câu hỏi mở. */
   function kindOf(q) {
     var k = q.kind || q.type || 'ABCD', n = answersOf(q).length;
     if (k === 'ORAL') return 'OPEN';
-    if (k === 'SINGLE' && n === 4) return 'ABCD';
+    if (k === 'SINGLE' && (n === 4 || (n === 3 && abc3(q)))) return 'ABCD';
     if (k === 'ABCD' && n === 2) return 'TRUEFALSE';
     return TYPES[k] ? k : 'OPEN';
   }
   function validity(q) {
     var errors = [], kind = kindOf(q), answers = answersOf(q), keys = keysOf(q), blank = answers.some(function (a) { return !String(a == null ? '' : a).trim(); });
     if (!textOf(q).trim()) errors.push('Thiếu nội dung');
-    if (kind === 'ABCD' && (answers.length !== 4 || blank)) errors.push('Cần đủ bốn phương án A–D');
+    if (kind === 'ABCD' && (!(answers.length === 4 || (answers.length === 3 && abc3(q))) || blank)) errors.push('Cần đủ bốn phương án A–D (lớp 1–3 được 3 phương án A–C)');
     if (kind === 'SINGLE' && (answers.length < 2 || answers.length > 10 || blank)) errors.push('Cần 2–10 phương án');
     if (kind === 'TRUEFALSE' && (answers.length !== 2 || blank)) errors.push('Cần hai phương án Đúng/Sai');
     if (kind === 'MULTI' && (answers.length < 2 || blank)) errors.push('Cần ít nhất hai phương án');

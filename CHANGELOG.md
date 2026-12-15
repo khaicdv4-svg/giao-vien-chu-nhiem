@@ -3,6 +3,12 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.82 (15/12/2026)
+- Lớp 1, 2, 3: câu trắc nghiệm được nhập 3 phương án A, B, C. Kho xếp vào dạng A–B–C–D, không báo "cần đủ bốn phương án", và các trò chơi (Kéo co, Bình chọn, Bóng bay, Giơ tay, Hộp quà, Đường đua, Ai nhanh hơn, Chế độ giấy, Bảng con) dùng được, hiện 3 ô A, B, C.
+- Lớp 4, 5 giữ như cũ: trò chơi A–B–C–D cần đủ 4 phương án.
+- Trò "Chinh phục tri thức" vẫn cần 4 phương án vì có quyền trợ giúp 50:50.
+- App lấy lớp theo câu hỏi, rồi theo bộ câu hỏi, cuối cùng theo lớp đang chọn ở đầu trang.
+
 ## 2.81 (15/12/2026)
 - Thêm câu hỏi: dán hoặc gõ câu rồi bấm "Xác nhận lưu thành bộ mới" là lưu được ngay, không bắt buộc bấm "Phân tích và xem trước" trước. App tự phân tích; câu nào thiếu đáp án hay cần sửa thì hiện bảng và chỉ rõ câu cần sửa.
 - Thông báo khi chưa lưu được nói rõ lý do: chưa có câu, câu cần sửa, hay câu đã có trong Kho.

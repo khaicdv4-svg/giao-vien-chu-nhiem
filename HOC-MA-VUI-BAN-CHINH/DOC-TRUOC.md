@@ -6,6 +6,15 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.82 – Câu A, B, C (3 phương án) cho lớp 1–3 (15/12/2026)
+
+- `app/question-quick-stage6.js`: thêm `window.hmvAbcLowGrade(q, set)` (lớp lấy từ `q.grade` → `set.grade` → `getCurrentClassContext()`; mọi chữ số lớp đều ≤ 3 mới tính là lớp 1–3, nên "Lớp 1–5" không tính) và `window.hmvAbcOk(n, q, set)` (4 phương án, hoặc 3 khi lớp 1–3). `errors()` dùng luật này; `millionaire` vẫn bắt 4. `forGame`/`normalize` đổi SINGLE 3 phương án → ABCD khi lớp 1–3; câu tạo nhanh trong trò lấy lớp đang chọn thay cho mặc định "Lớp 4".
+- `app/kho-cau-hoi.js`: `kindOf`, `validity` nhận ABCD 3 phương án khi lớp 1–3 (`abc3`).
+- `app/question-bank-stage7.js`: khi lưu, SINGLE 3 phương án lớp 1–3 lưu thành `ABCD`; bộ đếm dạng và kiểm tra `questionBankUse` cùng luật.
+- Chưa đổi: Trợ lý AI vẫn soạn 4 phương án; trình sửa câu cũ trong `index.html` (questionBank editor) vẫn đệm đủ 4 ô.
+- Kiểm thử: `kiem-thu/abc-3-y-lop-1-3.cjs` 7/7 (lớp 1 nhận ở 9 trò, Kéo co hiện A, B, C; lớp 4 không đổi). Chạy lại `xuat-nhap-bo` 31/31, `tro-choi-chung` 6/6, `them-cau-hoi` 9/9, `tieng-anh` 11/11, `bang-con-tao-cau` 13/13, `luu-lop-6-nhom` 13/13, `thanh-ben-vua-man-hinh` 13/13.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.82-abc-lop-1-3`.
+
 ## Bản 2.81 – Lưu câu nhập tay không cần bấm Phân tích (15/12/2026)
 
 - Nguyên nhân thầy báo: dán câu rồi bấm "Xác nhận lưu" khi chưa bấm "Phân tích và xem trước" thì `draft` rỗng, `save()` chỉ báo "Chọn ít nhất một câu mới để lưu" (ảnh chụp: dòng tóm tắt còn "Chưa phân tích."). Câu "Đáp án:B" không dấu cách vẫn đọc đúng.

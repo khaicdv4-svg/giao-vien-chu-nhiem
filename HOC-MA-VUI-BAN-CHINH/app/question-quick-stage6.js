@@ -21,15 +21,24 @@
   }
   function sets() { return Array.isArray(window.questionBankSets) ? window.questionBankSets : []; }
   function setById(id) { return sets().find(function (s) { return String(s.id) === String(id); }) || null; }
+  /* 2.82: lớp 1–3 được dùng câu trắc nghiệm 3 phương án A, B, C (lớp 4–5 vẫn cần đủ A–D).
+     Lớp lấy theo câu hỏi, rồi theo bộ, cuối cùng theo lớp đang chọn trên app. */
+  window.hmvAbcLowGrade = function (q, set) {
+    var g = String((q && q.grade) || (set && set.grade) || '');
+    if (!/[1-5]/.test(g)) { try { var c = typeof window.getCurrentClassContext === 'function' ? window.getCurrentClassContext() : null; g = String((c && (c.currentGrade || c.gradeId)) || ''); } catch (e) { g = ''; } }
+    var d = g.match(/[1-5]/g); return !!d && d.every(function (x) { return x <= '3'; });
+  };
+  window.hmvAbcOk = function (n, q, set) { return n === 4 || (n === 3 && window.hmvAbcLowGrade(q, set)); };
+  function classGradeLabel() { try { var c = typeof window.getCurrentClassContext === 'function' ? window.getCurrentClassContext() : null, g = String((c && (c.currentGrade || c.gradeId)) || '').match(/[1-5]/); return g ? 'Lớp ' + g[0] : ''; } catch (e) { return ''; } }
   function normalize(q, i, meta) {
     var answers = Array.isArray(q.answers) ? q.answers.slice() : [];
-    var kind = q.kind || (answers.length === 2 && (answers[0] === 'Đúng' || answers[1] === 'Sai') ? 'TRUEFALSE' : answers.length === 4 ? 'ABCD' : 'ORAL');
+    var kind = q.kind || (answers.length === 2 && (answers[0] === 'Đúng' || answers[1] === 'Sai') ? 'TRUEFALSE' : answers.length === 4 || (answers.length === 3 && window.hmvAbcOk(3, q, meta)) ? 'ABCD' : 'ORAL');
     return {
       id: q.id || 'c6-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 7),
       text: String(q.text || q.question || '').trim(), question: String(q.text || q.question || '').trim(),
       answers: answers, options: answers.slice(), correct: Number.isInteger(q.correct) ? q.correct : null,
       kind: kind, answerKeyValid: Number.isInteger(q.correct) && q.correct >= 0 && q.correct < answers.length,
-      subject: q.subject || (meta && meta.subject) || 'Tùy chọn', grade: q.grade || (meta && meta.grade) || 'Lớp 4',
+      subject: q.subject || (meta && meta.subject) || 'Tùy chọn', grade: q.grade || (meta && meta.grade) || classGradeLabel() || 'Lớp 4',
       topic: q.topic || (meta && meta.topic) || 'Lượt chơi nhanh', level: q.level || 'Mức 1',
       explanation: q.explanation || '', answerText: q.answerText || q.correctAnswer || ''
     };
@@ -120,8 +129,9 @@
       if (q.answers.length !== 2) e.push('Đúng/Sai cần đúng 2 phương án');
       if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 1) e.push('Thiếu khóa Đúng/Sai rõ ràng');
     } else {
-      if (q.answers.length !== 4 || q.answers.some(function (x) { return !String(x || '').trim(); })) e.push('Cần đủ 4 phương án A–D');
-      if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct > 3) e.push('Thiếu khóa đáp án A/B/C/D rõ ràng');
+      if (!window.hmvAbcOk(q.answers.length, q) || q.answers.some(function (x) { return !String(x || '').trim(); })) e.push(window.hmvAbcLowGrade(q) ? 'Cần 3 phương án A–C hoặc 4 phương án A–D' : 'Cần đủ 4 phương án A–D');
+      else if (game === 'millionaire' && q.answers.length !== 4) e.push('Trò này yêu cầu 4 phương án A–D');
+      if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= Math.max(q.answers.length, 1) || q.correct > 3) e.push('Thiếu khóa đáp án A/B/C/D rõ ràng');
     }
     if (game === 'head-tilt' && q.kind !== 'TRUEFALSE') e.push('Quiz Nghiêng Đầu chỉ nhận Đúng/Sai');
     if (game === 'magic-hand' && q.kind !== 'TRUEFALSE') e.push('Bàn tay phép thuật dùng câu Đúng/Sai (xếp thẻ vào ô Đúng hoặc Sai)');
@@ -142,7 +152,7 @@
     var list = s.questions.filter(function (q) { return !ids.length || ids.indexOf(q.id) >= 0; }).map(forGame).filter(function (q) { return !errors(q, type).length; });
     return list.length ? list : null;
   }
-  function forGame(q) { var copy = Object.assign({}, q), kind = copy.kind || copy.type, n = (copy.answers || []).length; if (kind === 'OPEN') copy.kind = 'ORAL'; else if (kind === 'SINGLE' && n === 4) copy.kind = 'ABCD'; else if (kind === 'ABCD' && n === 2) copy.kind = 'TRUEFALSE'; else if (!copy.kind && kind) copy.kind = kind; return copy; }
+  function forGame(q) { var copy = Object.assign({}, q), kind = copy.kind || copy.type, n = (copy.answers || []).length; if (kind === 'OPEN') copy.kind = 'ORAL'; else if (kind === 'SINGLE' && (n === 4 || (n === 3 && window.hmvAbcOk(3, copy)))) copy.kind = 'ABCD'; else if (kind === 'ABCD' && n === 2) copy.kind = 'TRUEFALSE'; else if (!copy.kind && kind) copy.kind = kind; return copy; }
   window.hmvC6SelectionName = function (type) { var cfg = saved[type], s = cfg && cfg.setId ? setById(cfg.setId) : null; return s ? (s.name || s.setTitle || '') : ''; };
   window.hmvC6QuestionsForGame = activeQuestions;
   var previousQuestionSource = window.questionSourceList;
