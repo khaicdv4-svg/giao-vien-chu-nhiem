@@ -6,6 +6,13 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.78 – Nút Lưu danh sách học sinh (15/12/2026)
+- Thầy báo: bản trường chưa có nút lưu danh sách, nhập xong trò chơi không có học sinh. Kiểm tra: từ 2.73 danh sách đã tự lưu theo lớp (`saveAll` → `tk_workspace_…`), nhưng (1) không có nút/báo đã lưu nên giáo viên không biết; (2) máy mới có 32 tên mẫu `defaultStudents`, `autoMoveLegacy` chép luôn tên mẫu vào lớp, dán danh sách thật thì bị nối sau tên mẫu → vòng quay, trò chơi gọi lẫn tên mẫu.
+- File mới `app/luu-danh-sach.js` (nạp sau `dong-bo.js`, có trong `APP_SHELL` của `sw.js`): nút `#studentSaveBtn` + dòng `#studentSaveStatus` + lời nhắc `#studentDemoNote` trong thẻ Nhập danh sách. Bấm Lưu: có chữ trong `#studentPaste` thì gọi `importStudentNames`, rồi `saveAll()`, đọc lại khóa `tk_workspace_<mã>_<năm>_<lớp>` so số học sinh, rồi `hmvReloadWorkspace()` (đọc lại từ bộ nhớ, vẽ lại mọi màn). Không lưu được (bộ nhớ đầy, ẩn danh) thì báo đỏ, gợi ý tải file sao lưu.
+- Bọc `importStudentNames`: lớp chỉ gồm tên mẫu (≥12 tên, tên nào cũng thuộc `defaultStudents`) thì xóa tên mẫu trước khi thêm. Áp dụng cho nút Thêm từ nội dung dán và Chọn file. Bọc `renderStudents` để gắn nút và cập nhật lời nhắc khi đổi lớp. `window.hmvSaveStudentList` gọi được từ chỗ khác.
+- Không đổi khóa lưu trữ nào. Dữ liệu 2.73 mở lên vẫn đúng.
+- Kiểm thử: `kiem-thu/luu-danh-sach.cjs` 11/11 (máy mới thay tên mẫu, mở lại còn; vòng quay `pickerPeoplePool`, chia nhóm, điểm danh, số trên Trang chủ đổi ngay; nối thêm bỏ trùng; 2 lớp riêng; ô dán chỉ có tiêu đề; dữ liệu 2.73; 390px). `luu-lop-6-nhom` 13/13, `tro-choi-chung` 6/6, `dong-bo-qr` 13/14 (bài còn lại thiếu gói `pngjs`, như trước).
+
 ## Bản 2.77 – Hộp Câu hỏi gọn lại, nối PPCT Hub (09/12/2026)
 - Thầy báo (ảnh): thẻ "Chọn từ Kho" hiện cả hàng chung Lớp/Môn/Bài (`.c6-meta`) lẫn bộ lọc Bộ/Lớp/Môn/Dạng của Kho → trùng; phần tạo nhanh chưa nối PPCT Hub.
 - `question-quick-stage6.js`: `openTab()` đặt `.c6-meta[hidden]` khi thẻ là `bank`. `#c6Subject` đổi từ ô gõ sang `<select>` (danh sách `hmvTroLyAI.subjects`). Hàng chung có nút `#c6Ppct` + `#c6PpctChip` (✕ bỏ tiết); biến `sgk` = { images, note, focus, topic }, bỏ khi đổi Lớp/Môn hoặc sửa Bài. `runAi()` truyền `sgk` cho `quickQuestions`. Phím Esc không đóng hộp Câu hỏi khi hộp PPCT đang mở.
