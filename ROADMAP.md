@@ -5,7 +5,7 @@ Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả t
 
 File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
 
-Cập nhật lần cuối: 15/12/2026, bản 2.79.
+Cập nhật lần cuối: 15/12/2026, bản 2.80.
 
 ## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
 
@@ -30,6 +30,7 @@ Cập nhật lần cuối: 15/12/2026, bản 2.79.
 - [x] Hỗ trợ giáo viên Tiếng Anh: AI soạn câu theo Global Success, đọc to giọng Anh, Bảng con chấm chính tả, bộ mẫu lớp 3–5 (2.76)
 - [x] Nút "💾 Lưu danh sách" ở trang Lớp học, danh sách mới thay 32 tên mẫu, trò chơi dùng ngay (2.78)
 - [x] Kho câu hỏi: nút Nhập từ tệp và Xuất ra tệp đặt cạnh nhau; tệp xuất nhập lại được; câu cùng đề bài khác phương án không còn bị coi là trùng (2.79)
+- [x] Thanh bên trái vừa chiều cao màn hình, nút Cập nhật và Cài đặt luôn thấy (2.80)
 - [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
 Còn phải làm:

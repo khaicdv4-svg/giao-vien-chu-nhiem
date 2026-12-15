@@ -1213,3 +1213,21 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 html body .buzz-game .buzz-team-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important}
 @media (min-width:761px){html body .gift-score-row,html body .flip-score-row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
 html body #games .rh-zones[data-n="5"] .rh-zone-name,html body #games .rh-zones[data-n="6"] .rh-zone-name{max-width:calc(100% - 8px);padding:5px 10px;gap:5px;font-size:clamp(15px,1.45vw,24px)!important;overflow:hidden;text-overflow:ellipsis}
+
+/* 2.80 (15/12/2026): thanh bên trái vừa đúng chiều cao màn hình trên máy tính, bảng tương tác.
+   Trước đây thanh dài hơn màn hình nhưng không cuộn được (overflow:visible!important ở khối cũ), nút
+   "Cập nhật phiên bản mới", "Cài đặt & dữ liệu" bị khuất dưới đáy. Nay nhóm tiện ích ghim ở đáy,
+   danh sách chức năng phía trên tự cuộn khi màn hình thấp; màn hình thấp thì nút gọn lại. */
+@media (min-width:681px){
+  html body .sidebar{height:100vh;height:100dvh;min-height:0;overflow:hidden!important}
+  html body .sidebar .nav-shell{flex:1 1 auto;min-height:0}
+  html body .sidebar .nav-main{flex:1 1 auto;min-height:0;overflow-y:auto!important;overflow-x:hidden;padding:3px 3px 6px;margin:-3px -3px 0;scrollbar-width:thin}
+  html body .sidebar .nav-tools{flex:none;margin-top:0}
+}
+@media (min-width:681px) and (max-height:820px){
+  html body .sidebar{padding-top:10px;padding-bottom:10px;gap:10px}
+  html body .sidebar .brand{padding-top:4px;padding-bottom:4px}
+  html body .sidebar .nav-shell .nav{gap:4px}
+  html body .sidebar .nav-shell .nav button{min-height:40px;padding-top:6px;padding-bottom:6px}
+  html body .sidebar .nav-tools{padding-top:8px}
+}

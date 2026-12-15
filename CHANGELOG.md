@@ -3,6 +3,9 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.80 (15/12/2026)
+- Thanh chức năng bên trái nay vừa đúng chiều cao màn hình (máy tính, bảng tương tác, máy tính phóng to chữ). Nhóm "Quản lý Gmail GV", "🔄 Cập nhật phiên bản mới", "Cài đặt & dữ liệu" luôn nằm ở đáy, không còn bị khuất. Màn hình thấp thì danh sách chức năng phía trên tự cuộn được, nút gọn lại một chút.
+
 ## 2.79 (15/12/2026)
 - Kho câu hỏi: nút "📥 Nhập từ tệp" và "📤 Xuất ra tệp" đặt sát nhau trên đầu Kho. Bấm Xuất ra tệp, chọn bộ, app tải về tệp .json để gửi đồng nghiệp qua Zalo, Gmail. Người nhận bấm Nhập từ tệp, chọn tệp đó.
 - Menu ⋯ của từng bộ cũng có "📤 Xuất ra tệp" và "📥 Nhập từ tệp" cạnh nhau (trước đây ghi "Xuất dữ liệu").

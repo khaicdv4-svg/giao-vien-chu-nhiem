@@ -6,6 +6,13 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.80 – Thanh bên trái vừa màn hình (15/12/2026)
+
+- Nguyên nhân: `.sidebar` cố định cao 100vh nhưng một khối CSS cũ trong `index.html` đặt `overflow:visible!important`, nên khi nội dung cao hơn màn hình (≈750px) phần đáy (nhóm `.nav-tools` có nút Cập nhật do `cap-nhat.js` gắn) bị cắt, không cuộn được.
+- Sửa ở cuối `app/ban-chinh.css` (chỉ khi rộng ≥ 681px): `.sidebar` cao 100dvh, `overflow:hidden`; `.nav-main` co giãn và tự cuộn; `.nav-tools` cố định ở đáy. Màn hình thấp hơn 820px: thu gọn khoảng cách và chiều cao nút (40px). Điện thoại không đổi (dùng thanh đáy).
+- Kiểm thử: `kiem-thu/thanh-ben-vua-man-hinh.cjs` (1920×1080, 1366×768, 1280×720, 1366×650, 1280×600, 1024×560): 13/13 đạt; bản cũ trượt 4 mục. Chạy lại `xuat-nhap-bo.cjs`, `luu-danh-sach.cjs`, `them-cau-hoi.cjs`: đạt.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.80-thanh-ben`.
+
 ## Bản 2.79 – Xuất/Nhập bộ câu hỏi cạnh nhau, sửa nhập tệp xuất, sửa nhận trùng (15/12/2026)
 
 - `app/kho-cau-hoi.js`: đầu Kho có nhóm `.kho-io` gồm "📥 Nhập từ tệp" (`data-kho-file`) và "📤 Xuất ra tệp" (`data-kho-exportpick`, mở hộp chọn bộ `exportPicker()`); menu ⋯ đổi "Xuất dữ liệu" thành "📤 Xuất ra tệp" và thêm "📥 Nhập từ tệp" ngay sau. Định dạng tệp xuất giữ nguyên `HMV-question-set-v1`.
