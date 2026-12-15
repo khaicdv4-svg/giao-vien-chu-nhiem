@@ -6,6 +6,16 @@
 .kho-title h2{margin:0;color:#312e81;font-size:clamp(26px,2.8vw,38px);font-weight:900;letter-spacing:.015em}
 .kho-title p{margin:5px 0 0;color:#475569;font-size:15px}
 .kho-title-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.kho-io{display:inline-flex;gap:0}
+.kho-io>.btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.kho-io>.btn:last-child{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px}
+.kho-io-note{margin:0 0 12px;color:#334155;line-height:1.5}
+.kho-io-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.kho-io-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+.kho-io-list li>span{display:grid;gap:2px;min-width:0}
+.kho-io-list small{color:#64748b}
+.kho-io-list li>.btn{flex:0 0 auto;white-space:nowrap}
+.kho-io-list .kho-demo{justify-self:start}
 .kho-add{font-size:17px;padding:12px 20px;white-space:nowrap}
 .kho-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#fffffff2;border:1px solid #d7cffd}
 .kho-chips.small{padding:0;border:0;background:transparent;margin:0 0 10px}
@@ -1156,6 +1166,8 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
   html body .kho-title-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   html body .kho-title-actions>.btn{width:100%;margin:0;justify-content:center;text-align:center}
   html body .kho-title-actions>[data-kho-demo]{grid-column:1/-1}
+  html body .kho-title-actions>.kho-io{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  html body .kho-title-actions>.kho-io>.btn{width:100%;margin:0;justify-content:center}
   /* Danh sách học sinh: nút chia đều, ô tìm rộng hết hàng */
   html body #students>.page-title{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
   html body #students>.page-title>div:first-child{grid-column:1/-1}
