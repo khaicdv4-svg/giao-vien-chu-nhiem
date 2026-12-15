@@ -28,7 +28,7 @@ Cập nhật lần cuối: 15/12/2026, bản 2.78.
 - [x] Mọi trò chơi dùng Kho: tạo câu hỏi nhanh (gõ tay hoặc AI soạn) ở nút ⚙ Câu hỏi, chơi ngay, lưu Kho tùy chọn (2.75)
 - [x] Hộp ⚙ Câu hỏi gọn lại (bỏ trùng Lớp/Môn), chọn tiết từ PPCT Hub cho AI soạn câu hỏi trong trò chơi (2.77)
 - [x] Hỗ trợ giáo viên Tiếng Anh: AI soạn câu theo Global Success, đọc to giọng Anh, Bảng con chấm chính tả, bộ mẫu lớp 3–5 (2.76)
-- [ ] Nút "💾 Lưu danh sách" ở trang Lớp học, danh sách mới thay 32 tên mẫu, trò chơi dùng ngay (2.78, đang chờ thầy thử trên nhánh `claude/nut-luu-danh-sach`)
+- [x] Nút "💾 Lưu danh sách" ở trang Lớp học, danh sách mới thay 32 tên mẫu, trò chơi dùng ngay (2.78)
 - [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
 Còn phải làm:
