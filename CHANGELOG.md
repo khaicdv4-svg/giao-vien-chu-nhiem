@@ -3,6 +3,12 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.78 (15/12/2026)
+- Trang Lớp học có nút xanh "💾 Lưu danh sách". Dán danh sách (hoặc chọn file) rồi bấm Lưu: app lưu cho lớp đang chọn, báo "Đã lưu … học sinh của Lớp … lúc …". Mở lại app vẫn còn.
+- Lưu xong là Vòng quay, Chia nhóm, Điểm danh, Trang chủ và các trò chơi dùng ngay danh sách đó, không cần tải lại trang.
+- Máy mới mở app có sẵn 32 tên mẫu. Trước đây dán danh sách lớp thì tên thật bị nối sau 32 tên mẫu, vòng quay gọi lẫn "Học sinh 20"… Nay lớp chỉ có tên mẫu thì danh sách mới thay hết tên mẫu. Lớp đã có danh sách thật thì dán thêm vẫn nối vào cuối, bỏ tên trùng.
+- Có dòng nhắc màu cam khi lớp đang là tên mẫu. Chữ gợi ý trong ô dán hết hiện "\n".
+
 ## 2.77 (09/12/2026)
 - Hộp "⚙ Câu hỏi" của các trò chơi gọn hơn: sang thẻ "📚 Chọn từ Kho" thì ẩn hàng Lớp/Môn/Bài phía trên, chỉ còn bộ lọc của Kho, không bị trùng hai hàng Lớp, Môn.
 - Nối với kho PPCT Hub: hộp "⚙ Câu hỏi" có nút "📚 Chọn tiết từ PPCT Hub" (giống Trợ lý AI). Chọn tiết là app tự điền Lớp, Môn, Bài; đã đăng nhập kho thì "AI soạn giúp" đọc thêm trang SGK của tiết đó.
