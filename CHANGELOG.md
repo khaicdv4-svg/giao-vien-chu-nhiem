@@ -3,6 +3,12 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.79 (15/12/2026)
+- Kho câu hỏi: nút "📥 Nhập từ tệp" và "📤 Xuất ra tệp" đặt sát nhau trên đầu Kho. Bấm Xuất ra tệp, chọn bộ, app tải về tệp .json để gửi đồng nghiệp qua Zalo, Gmail. Người nhận bấm Nhập từ tệp, chọn tệp đó.
+- Menu ⋯ của từng bộ cũng có "📤 Xuất ra tệp" và "📥 Nhập từ tệp" cạnh nhau (trước đây ghi "Xuất dữ liệu").
+- Sửa lỗi: tệp do app xuất ra trước đây nhập lại bị báo "JSON cần là mảng câu hỏi", hoặc câu hỏi bị hiểu nhầm thành Ghép đôi. Nay nhập lại đủ câu, đúng dạng, đúng đáp án, giữ tên bộ và lớp, môn.
+- Sửa lỗi không lưu được câu nhập tay: trước đây câu nào có đề bài giống một câu đã có trong Kho (ví dụ "Những hình nào là khối lập phương?") đều bị coi là trùng và bị bỏ qua, dù phương án khác hẳn, nên app báo "Chọn ít nhất một câu mới để lưu". Nay chỉ coi là trùng khi giống cả đề bài lẫn phương án, đáp án. Nếu câu trùng thật, app nói rõ và chỉ cách bỏ dấu "Bỏ qua câu trùng" để vẫn lưu.
+
 ## 2.78 (15/12/2026)
 - Trang Lớp học có nút xanh "💾 Lưu danh sách". Dán danh sách (hoặc chọn file) rồi bấm Lưu: app lưu cho lớp đang chọn, báo "Đã lưu … học sinh của Lớp … lúc …". Mở lại app vẫn còn.
 - Lưu xong là Vòng quay, Chia nhóm, Điểm danh, Trang chủ và các trò chơi dùng ngay danh sách đó, không cần tải lại trang.

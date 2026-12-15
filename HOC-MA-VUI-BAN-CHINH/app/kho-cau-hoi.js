@@ -100,7 +100,7 @@
         + '<div class="kho-types"><span class="kho-count">' + v.total + ' câu</span>' + typeBadges(v.types) + (v.review ? '<span class="kho-warn">⚠ ' + v.review + ' câu cần sửa</span>' : '') + '</div></div>'
         + '<div class="kho-actions">' + (playable ? '<button class="btn color" data-kho-play="' + id + '">▶ Chơi ngay</button>' : '')
         + '<button class="btn ' + (playable ? 'soft' : 'color') + '" data-kho-practice="' + id + '"' + (v.valid ? '' : ' disabled') + '>✎ Luyện tập</button><button class="btn soft" data-kho-view="' + id + '">Xem</button>'
-        + '<details class="kho-more"><summary aria-label="Thao tác khác">⋯</summary><div><button data-kho-addto="' + id + '">＋ Thêm câu hỏi</button><button data-kho-edit="' + id + '">Sửa</button><button data-kho-copy="' + id + '">Sao chép</button><button data-kho-export="' + id + '">Xuất dữ liệu</button><button data-kho-delete="' + id + '">Xóa…</button></div></details></div>'
+        + '<details class="kho-more"><summary aria-label="Thao tác khác">⋯</summary><div><button data-kho-addto="' + id + '">＋ Thêm câu hỏi</button><button data-kho-edit="' + id + '">Sửa</button><button data-kho-copy="' + id + '">Sao chép</button><button data-kho-export="' + id + '">📤 Xuất ra tệp</button><button data-kho-file>📥 Nhập từ tệp</button><button data-kho-delete="' + id + '">Xóa…</button></div></details></div>'
         + (playable ? '' : '<p class="kho-reason">' + (v.valid ? 'Các trò chơi hiện chỉ nhận câu A–B–C–D, Đúng/Sai và câu hỏi mở. Bộ này dùng được ở Luyện tập.' : 'Bộ này chưa có câu hợp lệ. Bấm Xem để biết lỗi từng câu.') + '</p>') + '</article>';
     }
     function options(values, selected, label) { return '<option value="ALL">' + esc(label) + '</option>' + values.filter(known).sort().map(function (v) { return '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
@@ -127,7 +127,7 @@
       var section = function (title, list, emptyText) { return '<h3 class="kho-section">' + esc(title) + ' <span>' + list.length + ' bộ</span></h3>' + (list.length ? '<section class="kho-list">' + list.map(cardHtml).join('') + '</section>' : '<div class="kho-empty">' + emptyText + '</div>'); };
       var filtered = filters.search || filters.kind !== 'ALL' || filters.grade !== 'ALL' || filters.subject !== 'ALL' || filters.topic !== 'ALL' || filters.level !== 'ALL';
       return '<div class="kho-bank"><header class="kho-title"><div><h2>📚 KHO CÂU HỎI</h2><p>' + all.length + ' bộ · ' + count + ' câu. Thêm câu hỏi, ứng dụng tự phân loại theo dạng; chọn một bộ để chơi hoặc luyện tập.</p></div>'
-        + '<div class="kho-title-actions">' + (demoMissing ? '<button class="btn soft" data-kho-demo>Nạp bộ câu hỏi mẫu</button>' : '') + '<button class="btn soft kho-add" data-kho-file title="Nhập câu hỏi từ tệp Word, Excel, CSV, TXT, JSON">📄 Nhập từ tệp</button><button id="qbStage7Import" class="btn color kho-add" data-kho-add>＋ Thêm câu hỏi</button></div></header>'
+        + '<div class="kho-title-actions">' + (demoMissing ? '<button class="btn soft" data-kho-demo>Nạp bộ câu hỏi mẫu</button>' : '') + '<span class="kho-io" role="group" aria-label="Nhập, xuất bộ câu hỏi"><button class="btn soft kho-add" data-kho-file title="Nhập câu hỏi từ tệp Word, Excel, CSV, TXT, JSON hoặc tệp đồng nghiệp gửi">📥 Nhập từ tệp</button><button class="btn soft kho-add" data-kho-exportpick title="Xuất một bộ câu hỏi ra tệp để gửi đồng nghiệp">📤 Xuất ra tệp</button></span><button id="qbStage7Import" class="btn color kho-add" data-kho-add>＋ Thêm câu hỏi</button></div></header>'
         + '<nav class="kho-chips" aria-label="Lọc theo dạng câu hỏi">' + chips + '</nav>'
         + '<div class="kho-filters"><input class="input" data-kho-filter="search" placeholder="Tìm tên bộ hoặc nội dung câu hỏi" value="' + esc(filters.search) + '">'
         + '<select data-kho-filter="grade" aria-label="Khối/lớp">' + options(uniq('grade', 'Chưa xác định lớp'), filters.grade, 'Tất cả lớp') + '</select>'
@@ -332,8 +332,16 @@
 
     function exportSet(s) { var blob = new Blob([JSON.stringify({ format: 'HMV-question-set-v1', exportedAt: new Date().toISOString(), set: s }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = doc.createElement('a'); a.href = url; a.download = 'bo-cau-hoi-' + String(s.id || 'bo').replace(/[^a-z0-9-]/gi, '_') + '.json'; a.click(); win.setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
 
+    /* 2.79: chọn bộ để xuất, đặt cạnh nút Nhập từ tệp trên đầu Kho. */
+    function exportPicker() {
+      var list = sets().slice().sort(function (a, b) { return (isDemo(a) - isDemo(b)) || String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')); });
+      var body = '<p class="kho-io-note">Chọn bộ cần gửi. App tải về một tệp <b>.json</b>. Gửi tệp đó cho đồng nghiệp qua Zalo, Gmail…; người nhận mở Kho câu hỏi, bấm <b>📥 Nhập từ tệp</b> và chọn tệp.</p>'
+        + (list.length ? '<ul class="kho-io-list">' + list.map(function (s) { return '<li><span><b>' + esc(s.name || s.setTitle || 'Bộ câu hỏi') + '</b>' + (isDemo(s) ? ' <span class="kho-demo">Bộ mẫu</span>' : '') + '<small>' + (s.questions || []).length + ' câu · ' + esc(meta(s, 'grade', 'Chưa xác định lớp')) + ' · ' + esc(meta(s, 'subject', 'Chưa xác định môn')) + '</small></span><button class="btn color" data-kho-export="' + esc(s.id) + '">📤 Xuất</button></li>'; }).join('') + '</ul>' : '<div class="kho-empty">Kho chưa có bộ câu hỏi nào.</div>');
+      modal('📤 Xuất bộ câu hỏi ra tệp', body, '<button class="btn soft" data-kho-close>Xong</button>', 'kho-io-dialog');
+    }
+
     function action(e) {
-      var b = e.target.closest('[data-kho-view],[data-kho-edit],[data-kho-addto],[data-kho-play],[data-kho-practice],[data-kho-copy],[data-kho-export],[data-kho-delete],[data-kho-add],[data-kho-file],[data-kho-demo],[data-kho-kind],[data-kho-clear]');
+      var b = e.target.closest('[data-kho-view],[data-kho-edit],[data-kho-addto],[data-kho-play],[data-kho-practice],[data-kho-copy],[data-kho-export],[data-kho-exportpick],[data-kho-delete],[data-kho-add],[data-kho-file],[data-kho-demo],[data-kho-kind],[data-kho-clear]');
       if (!b || b.disabled) return; var d = b.dataset;
       if (d.khoView) view(d.khoView);
       else if (d.khoEdit) edit(d.khoEdit);
@@ -341,7 +349,8 @@
       else if (d.khoPlay) play(d.khoPlay);
       else if (d.khoPractice) practice(d.khoPractice);
       else if (d.khoCopy && typeof win.questionBankCopy === 'function') { win.questionBankCopy(d.khoCopy); win.setTimeout(refresh, 0); }
-      else if (d.khoExport) exportSet(byId(d.khoExport));
+      else if (d.khoExport) { exportSet(byId(d.khoExport)); toast('Đã xuất tệp. Gửi tệp .json cho đồng nghiệp; người nhận bấm 📥 Nhập từ tệp.'); }
+      else if ('khoExportpick' in d) exportPicker();
       else if (d.khoDelete && typeof win.questionBankRemoveSet === 'function') { win.questionBankRemoveSet(d.khoDelete); win.setTimeout(refresh, 0); }
       else if ('khoAdd' in d) { if (win.hmvC7QuestionBank && typeof win.hmvC7QuestionBank.open === 'function') win.hmvC7QuestionBank.open(); }
       /* 1.1: lối vào riêng cho nhập bằng tệp — mở cùng hộp thoại Thêm câu hỏi, ở sẵn thẻ "Tải tệp". */

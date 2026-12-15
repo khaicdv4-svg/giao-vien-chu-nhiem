@@ -6,6 +6,18 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.79 – Xuất/Nhập bộ câu hỏi cạnh nhau, sửa nhập tệp xuất, sửa nhận trùng (15/12/2026)
+
+- `app/kho-cau-hoi.js`: đầu Kho có nhóm `.kho-io` gồm "📥 Nhập từ tệp" (`data-kho-file`) và "📤 Xuất ra tệp" (`data-kho-exportpick`, mở hộp chọn bộ `exportPicker()`); menu ⋯ đổi "Xuất dữ liệu" thành "📤 Xuất ra tệp" và thêm "📥 Nhập từ tệp" ngay sau. Định dạng tệp xuất giữ nguyên `HMV-question-set-v1`.
+- `app/question-bank-stage7.js`:
+  - `parseJSON` nhận dạng `{ format, set: { questions } }`; lấy lớp, môn, chủ đề… của bộ làm mặc định; giữ nguyên đề bài, phương án, `correctAnswers`, `answerText`, `pairs` của tệp xuất (không đọc lại như văn bản); giữ `explanation`; tên bộ mới lấy theo tên bộ gốc (`draft.setName`).
+  - Sửa lỗi cũ: `item.pairs` là mảng rỗng vẫn bị coi là Ghép đôi.
+  - `validateEdited` chuyển ra phạm vi module để `parseJSON` dùng chung.
+  - `duplicates` so khóa `fullDupKey` = đề bài + phương án + cặp ghép + đáp án tham chiếu (trước chỉ so đề bài). Lưu mà mọi câu bị bỏ vì trùng thì báo rõ cách bỏ dấu "Bỏ qua câu trùng".
+- `app/ban-chinh.css`: kiểu `.kho-io`, `.kho-io-list` (máy tính và điện thoại 390px).
+- Kiểm thử: `kiem-thu/xuat-nhap-bo.cjs` (27 mục: mọi bộ mẫu xuất rồi nhập lại; giao diện 1280px và 390px; lỗi trùng thầy báo). Chạy lại `them-cau-hoi.cjs`, `tieng-anh.cjs`, `luu-danh-sach.cjs`: đạt.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.79-xuat-nhap-bo`.
+
 ## Bản 2.78 – Nút Lưu danh sách học sinh (15/12/2026)
 - Thầy báo: bản trường chưa có nút lưu danh sách, nhập xong trò chơi không có học sinh. Kiểm tra: từ 2.73 danh sách đã tự lưu theo lớp (`saveAll` → `tk_workspace_…`), nhưng (1) không có nút/báo đã lưu nên giáo viên không biết; (2) máy mới có 32 tên mẫu `defaultStudents`, `autoMoveLegacy` chép luôn tên mẫu vào lớp, dán danh sách thật thì bị nối sau tên mẫu → vòng quay, trò chơi gọi lẫn tên mẫu.
 - File mới `app/luu-danh-sach.js` (nạp sau `dong-bo.js`, có trong `APP_SHELL` của `sw.js`): nút `#studentSaveBtn` + dòng `#studentSaveStatus` + lời nhắc `#studentDemoNote` trong thẻ Nhập danh sách. Bấm Lưu: có chữ trong `#studentPaste` thì gọi `importStudentNames`, rồi `saveAll()`, đọc lại khóa `tk_workspace_<mã>_<năm>_<lớp>` so số học sinh, rồi `hmvReloadWorkspace()` (đọc lại từ bộ nhớ, vẽ lại mọi màn). Không lưu được (bộ nhớ đầy, ẩn danh) thì báo đỏ, gợi ý tải file sao lưu.
