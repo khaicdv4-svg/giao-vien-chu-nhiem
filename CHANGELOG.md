@@ -3,6 +3,10 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.81 (15/12/2026)
+- Thêm câu hỏi: dán hoặc gõ câu rồi bấm "Xác nhận lưu thành bộ mới" là lưu được ngay, không bắt buộc bấm "Phân tích và xem trước" trước. App tự phân tích; câu nào thiếu đáp án hay cần sửa thì hiện bảng và chỉ rõ câu cần sửa.
+- Thông báo khi chưa lưu được nói rõ lý do: chưa có câu, câu cần sửa, hay câu đã có trong Kho.
+
 ## 2.80 (15/12/2026)
 - Thanh chức năng bên trái nay vừa đúng chiều cao màn hình (máy tính, bảng tương tác, máy tính phóng to chữ). Nhóm "Quản lý Gmail GV", "🔄 Cập nhật phiên bản mới", "Cài đặt & dữ liệu" luôn nằm ở đáy, không còn bị khuất. Màn hình thấp thì danh sách chức năng phía trên tự cuộn được, nút gọn lại một chút.
 
