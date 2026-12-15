@@ -91,6 +91,21 @@ const type = p => p.endsWith('.js') ? 'text/javascript; charset=utf-8' : p.endsW
       const st = await page.textContent('#q7Status'); assert.match(st, /đã có trong Kho.*Bỏ qua câu trùng/);
       await page.uncheck('#q7SkipDup'); await page.click('#q7Save'); await page.waitForFunction(n => window.questionBankSets.length > n + 1, n0, { timeout: 10000 });
     });
+    await check(width + 'px: dán câu rồi bấm lưu luôn (chưa bấm Phân tích) vẫn lưu được', async () => {
+      const txt = 'Những hình nào là khối hộp chữ nhật?\nA. Hình 1 và 2\nB. Hình 2 và 3\nC. Hình 3 và 4\nĐáp án:B';
+      const n0 = await page.evaluate(() => window.questionBankSets.length);
+      await page.locator('.kho-add[data-kho-add]:visible').first().click(); await page.fill('#q7Raw', txt); await page.click('#q7Save');
+      await page.waitForFunction(n => window.questionBankSets.length > n, n0, { timeout: 10000 });
+      const q = await page.evaluate(() => window.questionBankSets.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0].questions);
+      assert.equal(q.length, 1); assert.equal(q[0].answers.length, 3); assert.deepEqual(q[0].correctAnswers, [1]);
+    });
+    await check(width + 'px: dán câu thiếu đáp án rồi bấm lưu thì app phân tích, báo câu cần sửa, không lưu', async () => {
+      const n0 = await page.evaluate(() => window.questionBankSets.length);
+      await page.locator('.kho-add[data-kho-add]:visible').first().click(); await page.fill('#q7Raw', 'Câu 1: 2 + 3 = ?\nA. 4\nB. 5'); await page.click('#q7Save');
+      await page.waitForTimeout(300); assert.match(await page.textContent('#q7Status'), /cần sửa/);
+      assert.equal(await page.evaluate(() => window.questionBankSets.length), n0); assert.ok(await page.locator('#q7Preview tbody tr').count() >= 1, 'bảng xem trước phải hiện');
+      await page.click('#qbStage7Modal footer [data-close]');
+    });
     await ctx.close();
   }
   await check('Không có lỗi trang', () => assert.deepEqual(errors, []));

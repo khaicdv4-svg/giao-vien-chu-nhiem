@@ -6,6 +6,13 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.81 – Lưu câu nhập tay không cần bấm Phân tích (15/12/2026)
+
+- Nguyên nhân thầy báo: dán câu rồi bấm "Xác nhận lưu" khi chưa bấm "Phân tích và xem trước" thì `draft` rỗng, `save()` chỉ báo "Chọn ít nhất một câu mới để lưu" (ảnh chụp: dòng tóm tắt còn "Chưa phân tích."). Câu "Đáp án:B" không dấu cách vẫn đọc đúng.
+- Sửa `app/question-bank-stage7.js`: nút `#q7Save` khi `draft` rỗng thì tự `analyze()` nội dung ô dán (hoặc đọc tệp đã chọn); không có câu lỗi thì lưu luôn, có câu lỗi thì giữ bảng xem trước và báo số câu cần sửa. Thông báo của `save()` phân biệt chưa có câu / có câu cần sửa / chưa tích chọn.
+- Kiểm thử: thêm 2 mục vào `kiem-thu/xuat-nhap-bo.cjs` (31/31 đạt). `them-cau-hoi.cjs`, `tieng-anh.cjs`, `thanh-ben-vua-man-hinh.cjs`: đạt.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.81-luu-cau-nhap-tay`.
+
 ## Bản 2.80 – Thanh bên trái vừa màn hình (15/12/2026)
 
 - Nguyên nhân: `.sidebar` cố định cao 100vh nhưng một khối CSS cũ trong `index.html` đặt `overflow:visible!important`, nên khi nội dung cao hơn màn hình (≈750px) phần đáy (nhóm `.nav-tools` có nút Cập nhật do `cap-nhat.js` gắn) bị cắt, không cuộn được.
