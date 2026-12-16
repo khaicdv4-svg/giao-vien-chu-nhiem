@@ -21,6 +21,7 @@ Cập nhật lần cuối: 16/12/2026, bản 2.84.
 - [x] Lấy bài từ PPCT Hub làm nguồn soạn câu hỏi, đăng nhập bằng Gmail giáo viên, tổ trưởng duyệt Gmail (2.46 đến 2.55)
 - [x] Đồng bộ máy tính và điện thoại bằng mã QR, dữ liệu mã hóa trên máy (05/12/2026)
 - [x] Đưa thẻ Đồng bộ ra cuối Trang chủ, cạnh mã QR của app (08/12/2026)
+- [x] Đồng bộ các máy dễ dùng: mục ở menu trái, mã 12 chữ số, ô nhập mã luôn hiện (2.85)
 - [x] Đếm lượt dùng app theo ngày, ẩn danh (2.63)
 - [x] Điện thoại: xếp gọn nút và thẻ lọc (2.69)
 - [x] Danh sách học sinh lưu riêng từng lớp, không mất khi mở lại app; chọn được 5–6 nhóm/đội (2.73)

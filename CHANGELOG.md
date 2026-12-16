@@ -3,6 +3,12 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.85 (16/12/2026)
+- Mục mới "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng menu bên trái (điện thoại: mục Thêm). Dùng chung kho câu hỏi, học sinh, điểm, các lớp giữa máy tính, màn hình tương tác, điện thoại.
+- Máy có dữ liệu bấm "📤 Máy này đã có dữ liệu" là hiện mã 12 chữ số thật to. Máy kia gõ 12 số vào ô "📥 Nhận dữ liệu" là xong, không cần camera, không cần gõ mã dài.
+- Ô nhập mã luôn hiện trong hộp Đồng bộ, kể cả máy đã ghép rồi.
+- Mã chỉ dùng một lần, trong 30 phút. Mã QR hiện ngay bên dưới để điện thoại quét. Dữ liệu vẫn được mã hóa trước khi gửi đi.
+
 ## 2.84 (16/12/2026)
 - Thầy cô xóa được các bộ câu hỏi có sẵn (bộ mẫu đi kèm app) để Kho gọn theo nhu cầu. Bộ mẫu đã xóa không tự hiện lại khi tải lại trang hay khi app cập nhật.
 - Nút mới "🗑 Dọn Kho" ở đầu Kho câu hỏi: đánh dấu nhiều bộ (có nút "Chọn tất cả bộ mẫu") rồi xóa một lần. Xóa từng bộ vẫn ở menu ⋯, nay ghi rõ "🗑 Xóa bộ mẫu…" hoặc "🗑 Xóa bộ…".

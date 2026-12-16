@@ -332,7 +332,7 @@
       else c.innerHTML = '<h3>' + TITLE + ' <span class="db-on">Đang bật</span></h3>'
         + '<p class="db-sub">Máy này đang dùng chung dữ liệu với các máy đã ghép. Muốn thêm máy, bấm <b>Lấy mã cho máy khác</b>.</p>'
         + '<p id="dbStatus" data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
-        + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
+        + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã / mã QR cho máy khác</button><button class="btn soft" data-db="take">📥 Nhập mã từ máy khác</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
     }
     renderModal();
     var tb = doc.getElementById('dbTopBtn'); if (tb) tb.classList.toggle('db-top-on', !!(state && state.code));
@@ -407,26 +407,29 @@
     else if (modalView === 'start') body = '<p class="db-lead">Thầy cô đang đứng ở máy nào?</p>'
       + '<div class="db-big2"><button class="btn color" data-db="give">📤 Máy này đã có dữ liệu<small>Ví dụ: máy tính ở nhà. Bấm để lấy mã.</small></button>'
       + '<button class="btn soft" data-db="take">📥 Máy này cần nhận dữ liệu<small>Ví dụ: màn hình tương tác trên lớp. Bấm để nhập mã.</small></button></div>'
-      + '<p class="db-sub">Làm một lần cho mỗi máy. Sau đó các máy tự khớp nhau mỗi 30 giây khi có mạng.</p>';
+      + '<p class="db-sub">Làm một lần cho mỗi máy. Sau đó các máy tự khớp nhau mỗi 30 giây khi có mạng.</p>'
+      + inputBlock('Đã có mã 12 chữ số từ máy kia? Gõ luôn vào đây:')
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>';
     else if (modalView === 'give') {
       if (!give || give.loading) body = '<p class="db-lead">Đang tạo mã…</p>';
       else if (give.err) body = '<p class="db-status bad">' + esc(give.err) + '</p><div class="db-actions"><button class="btn color" data-db="give">Thử lại</button></div>';
       else body = '<p class="db-lead">Trên máy kia, mở HỌC MÀ VUI, bấm <b>🔗 Đồng bộ các máy</b> (menu bên trái) → <b>📥 Máy này cần nhận dữ liệu</b>, rồi gõ mã:</p>'
         + '<div class="db-short" id="dbShortCode">' + esc(prettyShort(give.code)) + '</div>'
         + '<p class="db-sub db-center">Mã dùng một lần, trong ' + SHORT_MIN + ' phút (đến ' + new Date(give.het).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ').</p>'
-        + '<details class="db-more"><summary>Cách khác: quét QR hoặc gửi đường link</summary><div class="db-qr" id="dbQrSlot"><div><p>Máy kia có camera thì quét mã QR này. Hoặc bấm <b>Chép đường link</b>, gửi qua Zalo cho chính mình rồi mở link trên máy kia.</p>'
+        + '<div class="db-qr db-qr-open" id="dbQrSlot"><div><p><b>📷 Điện thoại có camera:</b> quét mã QR này rồi chạm vào đường link hiện ra.</p><p>Hoặc bấm <b>Chép đường link</b>, gửi qua Zalo cho chính mình rồi mở link trên máy kia.</p>'
         + '<div class="db-actions"><button class="btn soft" data-db="copy">📋 Chép đường link</button>' + (win.navigator && win.navigator.share ? '<button class="btn soft" data-db="share">↗ Gửi qua Zalo…</button>' : '') + '</div>'
-        + '<p class="db-warn">Giữ kín đường link: ai có link đều xem và sửa được dữ liệu.</p></div></div></details>'
-        + '<div class="db-actions db-center"><button class="btn color" data-db="close">Xong</button></div>';
-    } else if (modalView === 'take') body = '<p class="db-lead">Gõ <b>mã 12 chữ số</b> đang hiện trên máy có dữ liệu:</p>'
-      + '<input class="input db-short-input" id="dbShortInput" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000" aria-label="Mã 12 chữ số">'
-      + '<div class="db-actions db-center"><button class="btn color db-go" data-db="join-short">Nhận dữ liệu</button></div>'
+        + '<p class="db-warn">Giữ kín đường link: ai có link đều xem và sửa được dữ liệu.</p></div></div>'
+        + '<div class="db-actions db-center"><button class="btn color" data-db="close">Xong</button></div>'
+        + '<p class="db-sub db-center">Đang đứng ở máy <b>cần nhận</b> dữ liệu? <button class="btn soft" data-db="take">📥 Nhập mã ở đây</button></p>';
+    } else if (modalView === 'take') body = inputBlock('📥 Gõ <b>mã 12 chữ số</b> đang hiện trên máy có dữ liệu:')
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>'
       + '<p class="db-sub">Chưa có mã? Trên máy có dữ liệu, mở <b>🔗 Đồng bộ các máy</b> (menu bên trái) → <b>📤 Máy này đã có dữ liệu</b>. Dữ liệu chỉ có trên máy này vẫn được giữ và gộp vào.</p>'
       + '<details class="db-more"><summary>Có mã dài 26 ký tự hoặc muốn quét QR?</summary><label class="db-code">Mã dài hoặc đường link<input class="input" id="dbCodeInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" autocomplete="off" autocapitalize="characters"></label><div class="db-actions"><button class="btn soft" data-db="join">Ghép bằng mã dài</button><button class="btn soft" data-db="scan">📷 Quét mã QR</button></div></details>';
     else body = '<p class="db-lead"><span class="db-on">Đang bật</span> Máy này đang dùng chung dữ liệu với các máy đã ghép.</p>'
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
-      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
+      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button></div>'
+      + inputBlock('📥 Nhận dữ liệu từ máy khác: gõ mã 12 chữ số đang hiện trên máy kia')
+      + '<div class="db-actions"><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
     var keep = doc.getElementById('dbShortInput'), typed = keep ? keep.value : '';
     m.innerHTML = head + body + '</section>';
     var inp = doc.getElementById('dbShortInput');
@@ -436,6 +439,11 @@
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') joinShort(); });
     }
     var slot = doc.getElementById('dbQrSlot'); if (slot && state && state.code) slot.insertBefore(qrBlock(state.code), slot.firstChild);
+  }
+  function inputBlock(label) {
+    return '<div class="db-take"><p class="db-lead">' + label + '</p>'
+      + '<input class="input db-short-input" id="dbShortInput" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000" aria-label="Mã 12 chữ số">'
+      + '<div class="db-actions db-center"><button class="btn color db-go" data-db="join-short">📥 Nhận dữ liệu</button></div></div>';
   }
   function joinShort() {
     var inp = doc.getElementById('dbShortInput'), v = inp ? inp.value : '', d = cleanShort(v);
