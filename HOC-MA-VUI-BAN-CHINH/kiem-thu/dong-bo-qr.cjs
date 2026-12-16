@@ -74,7 +74,7 @@ const vault = new Map(); let calls = 0;
       assert.ok(b.x >= a.x + a.width - 2 && b.y < a.y + a.height && a.y < b.y + b.height, 'hai ô phải nằm cạnh nhau trên máy tính: ' + JSON.stringify([a, b]));
     });
     let shortCode = '';
-    await check('máy tính: mục “🔗 Đồng bộ các máy” ở menu trái → “Máy này đã có dữ liệu” → hiện mã 12 chữ số to, dữ liệu lên máy chủ; QR trong “Cách khác”', async () => {
+    await check('máy tính: mục “🔗 Đồng bộ các máy” ở menu trái → “Máy này đã có dữ liệu” → hiện mã 12 chữ số to, dữ liệu lên máy chủ; QR hiện sẵn bên dưới mã', async () => {
       await pc.evaluate(() => openView('dashboard'));
       await pc.click('#dbTopBtn'); await pc.click('#dbModal [data-db="give"]');
       await pc.waitForSelector('#dbShortCode', { timeout: 15000 });
@@ -82,7 +82,7 @@ const vault = new Map(); let calls = 0;
       code = await pc.evaluate(() => HmvDongBo.state().code); assert.equal(code.length, 26);
       assert.equal(vault.size, 2, 'kho dữ liệu + mã ngắn');
       await pc.screenshot({ path: '/tmp/db-ma-ngan.png' });
-      await pc.click('#dbModal .db-more summary'); await pc.waitForSelector('#dbModal .db-qr-img svg', { timeout: 15000 });
+      await pc.waitForSelector('#dbModal .db-qr-img svg', { timeout: 15000 }); await pc.screenshot({ path: '/tmp/db-ma-ngan-qr.png' });
       const png = await pc.locator('#dbModal .db-qr-img').screenshot();
       const { PNG } = require('pngjs'), jsQR = require('jsqr'), img = PNG.sync.read(png), hit = jsQR(new Uint8ClampedArray(img.data), img.width, img.height);
       assert.ok(hit, 'QR không đọc được'); assert.equal(hit.data, url + '#ghep=' + code);

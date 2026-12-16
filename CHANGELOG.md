@@ -7,7 +7,7 @@ Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUO
 - Mục mới "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng menu bên trái (điện thoại: mục Thêm). Dùng chung kho câu hỏi, học sinh, điểm, các lớp giữa máy tính, màn hình tương tác, điện thoại.
 - Máy có dữ liệu bấm "📤 Máy này đã có dữ liệu" là hiện mã 12 chữ số thật to. Máy kia gõ 12 số vào ô "📥 Nhận dữ liệu" là xong, không cần camera, không cần gõ mã dài.
 - Ô nhập mã luôn hiện trong hộp Đồng bộ, kể cả máy đã ghép rồi.
-- Mã chỉ dùng một lần, trong 30 phút. Dữ liệu vẫn được mã hóa trước khi gửi đi.
+- Mã chỉ dùng một lần, trong 30 phút. Mã QR hiện ngay bên dưới để điện thoại quét. Dữ liệu vẫn được mã hóa trước khi gửi đi.
 
 ## 2.84 (16/12/2026)
 - Thầy cô xóa được các bộ câu hỏi có sẵn (bộ mẫu đi kèm app) để Kho gọn theo nhu cầu. Bộ mẫu đã xóa không tự hiện lại khi tải lại trang hay khi app cập nhật.

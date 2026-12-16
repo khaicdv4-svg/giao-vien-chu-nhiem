@@ -14,7 +14,7 @@
 - 2.85b: ô nhập mã (`inputBlock`) hiện sẵn ở mọi màn của hộp: màn chọn máy, màn máy đã ghép (thầy báo máy đã ghép không thấy chỗ nhập), màn hiện mã có nút "📥 Nhập mã ở đây". Máy đã ghép nhập mã của kho khác thì chuyển sang kho đó (dữ liệu trên máy vẫn giữ và gộp lên).
 - Thẻ ở Trang chủ đổi tên "Đồng bộ các máy của thầy cô", hai nút lớn mở cùng hộp. Lối tắt trong Cài đặt mở hộp.
 - Kiểm thử: `kiem-thu/dong-bo-qr.cjs` 15/15 (thêm bài màn hình tương tác 1920 gõ 12 số, mã dùng xong bị xóa, mã sai/thiếu số). Chạy lại `xuat-nhap-du-lieu` 13/13, `luu-danh-sach` 11/11.
-- Bộ nhớ đệm offline: `hmv-ban-chinh-2.85b-dong-bo-o-nhap-ma`.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.85c-dong-bo-hien-qr` (2.85c: QR hiện sẵn dưới mã 12 số, không gập vào "Cách khác").
 
 ## Bản 2.84 – Xóa bộ câu hỏi có sẵn, Dọn Kho (16/12/2026)
 
