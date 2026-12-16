@@ -101,11 +101,12 @@
         + '<div class="kho-types"><span class="kho-count">' + v.total + ' câu</span>' + typeBadges(v.types) + (v.review ? '<span class="kho-warn">⚠ ' + v.review + ' câu cần sửa</span>' : '') + '</div></div>'
         + '<div class="kho-actions">' + (playable ? '<button class="btn color" data-kho-play="' + id + '">▶ Chơi ngay</button>' : '')
         + '<button class="btn ' + (playable ? 'soft' : 'color') + '" data-kho-practice="' + id + '"' + (v.valid ? '' : ' disabled') + '>✎ Luyện tập</button><button class="btn soft" data-kho-view="' + id + '">Xem</button>'
-        + '<details class="kho-more"><summary aria-label="Thao tác khác">⋯</summary><div><button data-kho-addto="' + id + '">＋ Thêm câu hỏi</button><button data-kho-edit="' + id + '">Sửa</button><button data-kho-copy="' + id + '">Sao chép</button><button data-kho-export="' + id + '">📤 Xuất ra tệp</button><button data-kho-file>📥 Nhập từ tệp</button><button data-kho-delete="' + id + '">Xóa…</button></div></details></div>'
+        + '<details class="kho-more"><summary aria-label="Thao tác khác">⋯</summary><div><button data-kho-addto="' + id + '">＋ Thêm câu hỏi</button><button data-kho-edit="' + id + '">Sửa</button><button data-kho-copy="' + id + '">Sao chép</button><button data-kho-export="' + id + '">📤 Xuất ra tệp</button><button data-kho-file>📥 Nhập từ tệp</button><button class="kho-del" data-kho-delete="' + id + '">🗑 ' + (isDemo(s) ? 'Xóa bộ mẫu…' : 'Xóa bộ…') + '</button></div></details></div>'
         + (playable ? '' : '<p class="kho-reason">' + (v.valid ? 'Các trò chơi hiện chỉ nhận câu A–B–C–D, Đúng/Sai và câu hỏi mở. Bộ này dùng được ở Luyện tập.' : 'Bộ này chưa có câu hợp lệ. Bấm Xem để biết lỗi từng câu.') + '</p>') + '</article>';
     }
     function options(values, selected, label) { return '<option value="ALL">' + esc(label) + '</option>' + values.filter(known).sort().map(function (v) { return '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
     function bankHtml() {
+      pruneHidden().catch(function () {});
       var all = sets(), totals = {}, count = 0;
       all.forEach(function (s) { (s.questions || []).forEach(function (q) { var k = kindOf(q); totals[k] = (totals[k] || 0) + 1; count++; }); });
       var uniq = function (key, fallback) { return Array.from(new Set(all.map(function (s) { return meta(s, key, fallback); }))); };
@@ -124,11 +125,12 @@
       var demo = visible.filter(isDemo);
       var chips = '<button class="kho-chip' + (filters.kind === 'ALL' ? ' active' : '') + '" data-kho-kind="ALL">Tất cả <b>' + count + '</b></button>'
         + ORDER.filter(function (k) { return k !== 'SINGLE' || totals.SINGLE; }).map(function (k) { return '<button class="kho-chip t-' + k + (filters.kind === k ? ' active' : '') + '" data-kho-kind="' + k + '" title="' + esc(TYPES[k].hint) + '">' + TYPES[k].icon + ' ' + esc(TYPES[k].label) + ' <b>' + (totals[k] || 0) + '</b></button>'; }).join('');
-      var demoMissing = win.HMV_DEMO && win.HMV_DEMO.sets.some(function (s) { return !byId(s.id); });
+      var demoMissing = missingDemo().length, hidAll = demoMissing && !all.some(isDemo);
       var section = function (title, list, emptyText) { return '<h3 class="kho-section">' + esc(title) + ' <span>' + list.length + ' bộ</span></h3>' + (list.length ? '<section class="kho-list">' + list.map(cardHtml).join('') + '</section>' : '<div class="kho-empty">' + emptyText + '</div>'); };
       var filtered = filters.search || filters.kind !== 'ALL' || filters.grade !== 'ALL' || filters.subject !== 'ALL' || filters.topic !== 'ALL' || filters.level !== 'ALL';
       return '<div class="kho-bank"><header class="kho-title"><div><h2>📚 KHO CÂU HỎI</h2><p>' + all.length + ' bộ · ' + count + ' câu. Thêm câu hỏi, ứng dụng tự phân loại theo dạng; chọn một bộ để chơi hoặc luyện tập.</p></div>'
-        + '<div class="kho-title-actions">' + (demoMissing ? '<button class="btn soft" data-kho-demo>Nạp bộ câu hỏi mẫu</button>' : '') + '<span class="kho-io" role="group" aria-label="Nhập, xuất bộ câu hỏi"><button class="btn soft kho-add" data-kho-file title="Nhập câu hỏi từ tệp Word, Excel, CSV, TXT, JSON hoặc tệp đồng nghiệp gửi">📥 Nhập từ tệp</button><button class="btn soft kho-add" data-kho-exportpick title="Xuất một bộ câu hỏi ra tệp để gửi đồng nghiệp">📤 Xuất ra tệp</button></span><button id="qbStage7Import" class="btn color kho-add" data-kho-add>＋ Thêm câu hỏi</button></div></header>'
+        + '<div class="kho-title-actions">' + (demoMissing ? '<button class="btn soft" data-kho-demo title="Đưa lại các bộ mẫu đã xóa">↶ Khôi phục bộ mẫu (' + demoMissing + ')</button>' : '') + (all.length ? '<button class="btn soft" data-kho-clean title="Chọn nhiều bộ để xóa cùng lúc">🗑 Dọn Kho</button>' : '') + '<span class="kho-io" role="group" aria-label="Nhập, xuất bộ câu hỏi"><button class="btn soft kho-add" data-kho-file title="Nhập câu hỏi từ tệp Word, Excel, CSV, TXT, JSON hoặc tệp đồng nghiệp gửi">📥 Nhập từ tệp</button><button class="btn soft kho-add" data-kho-exportpick title="Xuất một bộ câu hỏi ra tệp để gửi đồng nghiệp">📤 Xuất ra tệp</button></span><button id="qbStage7Import" class="btn color kho-add" data-kho-add>＋ Thêm câu hỏi</button></div></header>'
+        + (undoInfo ? '<div class="kho-undo" role="status"><span>🗑 Đã xóa ' + undoInfo.sets.length + ' bộ câu hỏi.</span><button class="btn color" data-kho-undo>↶ Hoàn tác</button><button class="btn soft" data-kho-undoclose aria-label="Ẩn thông báo">✕</button></div>' : '')
         + '<nav class="kho-chips" aria-label="Lọc theo dạng câu hỏi">' + chips + '</nav>'
         + '<div class="kho-filters"><input class="input" data-kho-filter="search" placeholder="Tìm tên bộ hoặc nội dung câu hỏi" value="' + esc(filters.search) + '">'
         + '<select data-kho-filter="grade" aria-label="Khối/lớp">' + options(uniq('grade', 'Chưa xác định lớp'), filters.grade, 'Tất cả lớp') + '</select>'
@@ -137,7 +139,7 @@
         + '<select data-kho-filter="level" aria-label="Mức độ">' + options(uniq('difficulty', 'Chưa xác định mức độ'), filters.level, 'Tất cả mức độ') + '</select>'
         + (filtered ? '<button class="btn soft" data-kho-clear>Bỏ lọc</button>' : '') + '</div>'
         + section('Bộ câu hỏi của tôi', mine, filtered ? 'Không có bộ nào khớp bộ lọc.' : 'Chưa có bộ nào. Bấm <b>＋ Thêm câu hỏi</b> để dán, tải tệp Word/Excel hoặc nhập từng câu.')
-        + (demo.length || !filtered ? section('Bộ câu hỏi mẫu', demo, demoMissing ? 'Bấm <b>Nạp bộ câu hỏi mẫu</b> để thêm lại các bộ mẫu.' : 'Không có bộ mẫu khớp bộ lọc.') : '') + '</div>';
+        + (demo.length || !filtered ? section('Bộ câu hỏi mẫu', demo, hidAll ? 'Thầy cô đã xóa hết bộ mẫu cho Kho gọn. Cần lại thì bấm <b>↶ Khôi phục bộ mẫu</b>.' : demoMissing ? 'Bấm <b>↶ Khôi phục bộ mẫu</b> để thêm lại các bộ mẫu.' : 'Không có bộ mẫu khớp bộ lọc.') : '') + '</div>';
     }
     function refresh() { var q = doc.getElementById('questions'); if (q && q.classList.contains('active')) win.renderQuestions(); else if (win.questionBankOpen && typeof win.renderGames === 'function') win.renderGames(); }
 
@@ -158,11 +160,12 @@
       var rows = (s.questions || []).map(function (q, i) {
         var kind = kindOf(q); if (pick !== 'ALL' && kind !== pick) return '';
         var errors = validity(q), answers = answersOf(q), shown = kind === 'TRUEFALSE' || kind === 'MATCHING' || kind === 'OPEN' || kind === 'FILL' || kind === 'SHORT' ? '' : answers.map(function (a, j) { return String.fromCharCode(65 + j) + '. ' + a; }).join(' · ');
-        return '<article class="kho-question"><b>Câu ' + (i + 1) + ' <span class="kho-type t-' + kind + '">' + esc(TYPES[kind].label) + '</span>' + (known(q.grade) ? ' <span class="kho-grade">' + esc(q.grade) + '</span>' : '') + '</b><p>' + esc(textOf(q)) + '</p>' + (shown ? '<small>' + esc(shown) + '</small>' : '') + '<small class="kho-key">Đáp án: ' + esc(keyText(q) || 'Chưa có') + '</small>' + (errors.length ? '<span class="bad">' + esc(errors.join(' · ')) + '</span>' : '') + '</article>';
+        return '<article class="kho-question"><b>Câu ' + (i + 1) + ' <span class="kho-type t-' + kind + '">' + esc(TYPES[kind].label) + '</span>' + (known(q.grade) ? ' <span class="kho-grade">' + esc(q.grade) + '</span>' : '') + '</b><p>' + esc(textOf(q)) + '</p>' + (shown ? '<small>' + esc(shown) + '</small>' : '') + '<small class="kho-key">Đáp án: ' + esc(keyText(q) || 'Chưa có') + '</small>' + (errors.length ? '<span class="bad">' + esc(errors.join(' · ')) + '</span>' : '') + '<button type="button" class="kho-qdel" data-kho-qdel="' + i + '" title="Xóa câu này khỏi bộ">🗑 Xóa câu</button></article>';
       }).join('');
       var chips = kinds.length > 1 ? '<nav class="kho-chips small"><button class="kho-chip' + (pick === 'ALL' ? ' active' : '') + '" data-kho-viewkind="ALL">Tất cả <b>' + v.total + '</b></button>' + kinds.map(function (k) { return '<button class="kho-chip t-' + k + (pick === k ? ' active' : '') + '" data-kho-viewkind="' + k + '">' + esc(TYPES[k].label) + ' <b>' + v.types[k] + '</b></button>'; }).join('') + '</nav>' : '';
       var m = modal(s.name || 'Bộ câu hỏi', '<p class="kho-sub">' + v.total + ' câu · ' + v.valid + ' hợp lệ' + (v.review ? ' · ' + v.review + ' cần sửa' : '') + '</p>' + chips + '<div class="kho-questions">' + rows + '</div>', '<button class="btn soft" data-kho-addto="' + esc(s.id) + '">＋ Thêm câu</button><button class="btn soft" data-kho-edit="' + esc(s.id) + '">Sửa bộ</button><button class="btn soft" data-kho-practice="' + esc(s.id) + '"' + (v.valid ? '' : ' disabled') + '>✎ Luyện tập</button>');
       m.querySelectorAll('[data-kho-viewkind]').forEach(function (b) { b.onclick = function () { view(id, b.dataset.khoViewkind); }; });
+      m.querySelectorAll('[data-kho-qdel]').forEach(function (b) { b.onclick = function () { deleteQuestion(id, Number(b.dataset.khoQdel), pick); }; });
     }
 
     /* ---------- Chơi ngay ---------- */
@@ -313,7 +316,7 @@
     }
 
     /* ---------- Bộ câu hỏi mẫu ---------- */
-    function seedDemo(force) {
+    function seedDemo(force, only) {
       var demo = win.HMV_DEMO; if (!demo || !Array.isArray(demo.sets)) return Promise.resolve(0);
       var flag = 'hmv_demo_sets_v' + demo.version, done = false;
       try { done = !!win.localStorage.getItem(flag); } catch (e) {}
@@ -321,15 +324,118 @@
       var db = win.audioDB; if (!db || !db.objectStoreNames.contains('questionSets')) return Promise.reject(new Error('Kho lưu trữ chưa sẵn sàng'));
       /* 2.76: máy đã nạp bộ mẫu bản trước thì chỉ nạp thêm bộ mới của bản này (since); bộ cũ thầy cô đã xóa không tự hiện lại. */
       var prev = 0; if (!force) for (var v = demo.version - 1; v >= 1 && !prev; v--) { try { if (win.localStorage.getItem('hmv_demo_sets_v' + v)) prev = v; } catch (e) {} }
-      var missing = demo.sets.filter(function (s) { return !byId(s.id) && (force || !prev || (Number(s.since) || 1) > prev); }).map(function (s) { var copy = JSON.parse(JSON.stringify(s)), now = new Date().toISOString(); copy.createdAt = copy.updatedAt = now; return copy; });
+      /* 2.84: bộ mẫu thầy cô đã xóa (danh sách hmv_mau_da_xoa) không tự nạp lại; only = chỉ khôi phục các bộ này. */
+      var hid = hiddenIds();
+      var missing = demo.sets.filter(function (s) { return !byId(s.id) && (only ? only.indexOf(String(s.id)) >= 0 : hid.indexOf(String(s.id)) < 0) && (force || !prev || (Number(s.since) || 1) > prev); }).map(function (s) { var copy = JSON.parse(JSON.stringify(s)), now = new Date().toISOString(); copy.createdAt = copy.updatedAt = now; return copy; });
       return new Promise(function (resolve, reject) {
-        if (!missing.length) { try { win.localStorage.setItem(flag, '1'); } catch (e) {} resolve(0); return; }
+        if (!missing.length) { if (!only) { try { win.localStorage.setItem(flag, '1'); } catch (e) {} } resolve(0); return; }
         var tx = db.transaction('questionSets', 'readwrite'); missing.forEach(function (s) { tx.objectStore('questionSets').put(s); });
-        tx.oncomplete = function () { missing.forEach(function (s) { if (!byId(s.id)) sets().push(s); }); try { win.localStorage.setItem(flag, '1'); } catch (e) {} refresh(); resolve(missing.length); };
+        tx.oncomplete = function () { missing.forEach(function (s) { if (!byId(s.id)) sets().push(s); }); if (!only) { try { win.localStorage.setItem(flag, '1'); } catch (e) {} } refresh(); resolve(missing.length); };
         tx.onerror = tx.onabort = function () { reject(tx.error || new Error('Không nạp được bộ mẫu')); };
       });
     }
-    function seedWhenReady(tries) { if (win.audioDB && sets().length) { seedDemo(false).catch(function () {}); return; } if (tries > 0) win.setTimeout(function () { seedWhenReady(tries - 1); }, 250); }
+    function seedWhenReady(tries) { if (win.audioDB && sets().length) { pruneHidden().then(function () { return seedDemo(false); }).catch(function () {}); return; } if (tries > 0) win.setTimeout(function () { seedWhenReady(tries - 1); }, 250); }
+
+    /* ---------- 2.84: xóa bộ (kể cả bộ mẫu), dọn Kho, hoàn tác, khôi phục bộ mẫu ----------
+     * Bộ mẫu đã xóa được ghi vào localStorage "hmv_mau_da_xoa" (mảng mã bộ) để không tự hiện lại khi tải lại
+     * hay cập nhật app; khóa này đi theo đồng bộ mã ghép và tệp Xuất / Nhập toàn bộ dữ liệu. */
+    var HIDDEN_KEY = 'hmv_mau_da_xoa', undoInfo = null, hiddenSeen = null;
+    function hiddenIds() { try { var v = JSON.parse(win.localStorage.getItem(HIDDEN_KEY) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; } }
+    function saveHidden(list) { list = Array.from(new Set(list.map(String))).sort(); hiddenSeen = list; try { win.localStorage.setItem(HIDDEN_KEY, JSON.stringify(list)); } catch (e) {} }
+    function catalog() { return win.HMV_DEMO && Array.isArray(win.HMV_DEMO.sets) ? win.HMV_DEMO.sets : []; }
+    function missingDemo() { return catalog().filter(function (s) { return !byId(s.id); }); }
+    function store() { var d = win.audioDB; return d && d.objectStoreNames && d.objectStoreNames.contains('questionSets') ? d : null; }
+    function writeSets(del, put) {
+      var d = store(); if (!d) return Promise.reject(new Error('Kho lưu trữ chưa sẵn sàng.'));
+      if (!del.length && !put.length) return Promise.resolve();
+      return new Promise(function (ok, no) { var tx = d.transaction('questionSets', 'readwrite'), st = tx.objectStore('questionSets'); del.forEach(function (s) { st.delete(s.id); }); put.forEach(function (s) { st.put(s); }); tx.oncomplete = function () { ok(); }; tx.onerror = tx.onabort = function () { no(tx.error || new Error('Không ghi được Kho câu hỏi.')); }; });
+    }
+    function dropFromMemory(ids) {
+      var keep = sets().filter(function (s) { return ids.indexOf(String(s.id)) < 0; });
+      win.questionBankSets = keep; /* biến toàn cục của index.html */
+      if (ids.indexOf(String(win.questionBankSelected)) >= 0) win.questionBankSelected = (keep[0] || {}).id || '';
+    }
+    function afterChange() { if (!sets().length && typeof win.questionBankLoad === 'function') { win.questionBankLoad(); win.setTimeout(refresh, 300); } else refresh(); }
+    /* Bỏ khỏi Kho các bộ mẫu có trong danh sách đã xóa (ví dụ danh sách vừa đến từ máy khác qua đồng bộ). */
+    function pruneHidden() {
+      var hid = hiddenIds(); if (!hid.length) return Promise.resolve(0);
+      var gone = sets().filter(function (s) { return isDemo(s) && hid.indexOf(String(s.id)) >= 0; }); if (!gone.length) return Promise.resolve(0);
+      dropFromMemory(gone.map(function (s) { return String(s.id); }));
+      return store() ? writeSets(gone, []).then(function () { return gone.length; }) : Promise.resolve(gone.length);
+    }
+    /* Gọi sau khi đồng bộ / nhập tệp: xóa bộ mẫu mới bị ẩn, nạp lại bộ mẫu máy khác vừa khôi phục. */
+    function syncHidden() {
+      var cur = hiddenIds(), was = hiddenSeen || cur, back = was.filter(function (id) { return cur.indexOf(id) < 0; });
+      hiddenSeen = cur;
+      return pruneHidden().then(function (n) { return back.length ? seedDemo(true, back) : 0; }).then(function () { refresh(); }).catch(function () {});
+    }
+    function removeSets(ids) {
+      ids = ids.map(String); var list = ids.map(byId).filter(Boolean); if (!list.length) return Promise.resolve(false);
+      var demo = list.filter(isDemo), mine = list.length - demo.length, one = list.length === 1;
+      var msg = one ? 'Xóa bộ «' + (list[0].name || list[0].setTitle || 'Bộ câu hỏi') + '» khỏi Kho?' : 'Xóa ' + list.length + ' bộ câu hỏi khỏi Kho?';
+      if (mine) msg += '\n\n• ' + (one ? 'Đây là bộ của thầy cô' : mine + ' bộ của thầy cô') + ': xóa hẳn. Muốn giữ bản sao, hãy bấm 📤 Xuất ra tệp trước.';
+      if (demo.length) msg += '\n\n• ' + (one ? 'Đây là bộ mẫu' : demo.length + ' bộ mẫu') + ': cần lại thì bấm ↶ Khôi phục bộ mẫu.';
+      msg += '\n\nVừa xóa xong vẫn bấm ↶ Hoàn tác được.';
+      if (!win.confirm(msg)) return Promise.resolve(false);
+      var before = hiddenIds(), copies = JSON.parse(JSON.stringify(list));
+      if (demo.length) saveHidden(before.concat(demo.map(function (s) { return String(s.id); })));
+      dropFromMemory(ids);
+      return writeSets(list, []).then(function () {
+        undoInfo = { sets: copies, hidden: before }; afterChange();
+        toast(one ? 'Đã xóa bộ câu hỏi. Bấm ↶ Hoàn tác nếu lỡ tay.' : 'Đã xóa ' + list.length + ' bộ câu hỏi. Bấm ↶ Hoàn tác nếu lỡ tay.'); return true;
+      }).catch(function (err) {
+        saveHidden(before); win.questionBankSets = sets().concat(copies); refresh(); toast('Chưa xóa được: ' + (err && err.message || 'lỗi lưu trữ')); return false;
+      });
+    }
+    function undoRemove() {
+      var u = undoInfo; if (!u) return; undoInfo = null;
+      writeSets([], u.sets).then(function () {
+        saveHidden(u.hidden);
+        var have = {}; sets().forEach(function (s) { have[String(s.id)] = 1; });
+        win.questionBankSets = sets().concat(u.sets.filter(function (s) { return !have[String(s.id)]; }));
+        refresh(); toast('Đã lấy lại ' + u.sets.length + ' bộ câu hỏi.');
+      }).catch(function (err) { undoInfo = u; toast('Chưa hoàn tác được: ' + (err && err.message || 'lỗi lưu trữ')); });
+    }
+    function restoreDemo(ids) {
+      saveHidden(hiddenIds().filter(function (id) { return ids.indexOf(id) < 0; }));
+      return seedDemo(true, ids).then(function (n) { toast(n ? 'Đã khôi phục ' + n + ' bộ mẫu.' : 'Các bộ mẫu đã có sẵn.'); if (doc.getElementById('khoModal') && doc.querySelector('.kho-restore-dialog')) { if (missingDemo().length) restoreDialog(); else doc.getElementById('khoModal').remove(); } })
+        .catch(function (err) { toast(err.message || 'Không khôi phục được bộ mẫu.'); });
+    }
+    function setLine(s) { return '<b>' + esc(s.name || s.setTitle || 'Bộ câu hỏi') + '</b>' + (isDemo(s) ? ' <span class="kho-demo">Bộ mẫu</span>' : '') + '<small>' + (s.questions || []).length + ' câu · ' + esc(meta(s, 'grade', 'Chưa xác định lớp')) + ' · ' + esc(meta(s, 'subject', 'Chưa xác định môn')) + '</small>'; }
+    function restoreDialog() {
+      var list = missingDemo();
+      var body = list.length ? '<p class="kho-io-note">Đây là các bộ mẫu đi kèm app mà thầy cô đã xóa. Bấm <b>↶ Khôi phục</b> để đưa lại vào Kho.</p><ul class="kho-io-list">' + list.map(function (s) { return '<li><span>' + setLine(s) + '</span><button class="btn color" data-kho-restore="' + esc(s.id) + '">↶ Khôi phục</button></li>'; }).join('') + '</ul>' : '<div class="kho-empty">Kho đã có đủ các bộ mẫu.</div>';
+      modal('↶ Khôi phục bộ mẫu', body, (list.length > 1 ? '<button class="btn color" data-kho-restoreall>↶ Khôi phục tất cả (' + list.length + ')</button>' : '') + '<button class="btn soft" data-kho-close>Xong</button>', 'kho-io-dialog kho-restore-dialog');
+    }
+    function cleanDialog() {
+      var all = sets(), mine = all.filter(function (s) { return !isDemo(s); }).sort(function (a, b) { return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')); }), demo = all.filter(isDemo);
+      var group = function (title, list) { return list.length ? '<h3 class="kho-section">' + esc(title) + ' <span>' + list.length + ' bộ</span></h3><ul class="kho-io-list kho-clean-list">' + list.map(function (s) { return '<li><label><input type="checkbox" data-kho-pick value="' + esc(s.id) + '"' + (isDemo(s) ? ' data-demo="1"' : '') + '><span>' + setLine(s) + '</span></label></li>'; }).join('') + '</ul>' : ''; };
+      var body = '<p class="kho-io-note">Đánh dấu các bộ không dùng đến rồi bấm <b>Xóa</b>. Bộ mẫu xóa rồi vẫn khôi phục được; bộ của thầy cô thì nên <b>📤 Xuất ra tệp</b> trước nếu muốn giữ.</p>'
+        + '<div class="kho-clean-quick">' + (demo.length ? '<button type="button" class="btn soft" data-kho-cleanpick="demo">Chọn tất cả bộ mẫu</button>' : '') + '<button type="button" class="btn soft" data-kho-cleanpick="none">Bỏ chọn</button></div>'
+        + group('Bộ câu hỏi của tôi', mine) + group('Bộ câu hỏi mẫu', demo);
+      var m = modal('🗑 Dọn Kho câu hỏi', body, '<button class="btn soft" data-kho-close>Hủy</button><button class="btn color kho-danger" data-kho-cleandel disabled>🗑 Xóa các bộ đã chọn</button>', 'kho-io-dialog kho-clean-dialog');
+      var btn = m.querySelector('[data-kho-cleandel]');
+      function count() { var n = m.querySelectorAll('[data-kho-pick]:checked').length; btn.disabled = !n; btn.textContent = n ? '🗑 Xóa ' + n + ' bộ đã chọn' : '🗑 Xóa các bộ đã chọn'; }
+      m.addEventListener('change', count);
+      m.addEventListener('click', function (e) {
+        var p = e.target.closest('[data-kho-cleanpick]');
+        if (p) { m.querySelectorAll('[data-kho-pick]').forEach(function (c) { c.checked = p.dataset.khoCleanpick === 'demo' ? (c.checked || c.dataset.demo === '1') : false; }); count(); return; }
+        if (e.target.closest('[data-kho-cleandel]') && !btn.disabled) {
+          var ids = Array.from(m.querySelectorAll('[data-kho-pick]:checked')).map(function (c) { return c.value; });
+          removeSets(ids).then(function (ok) { if (ok) m.remove(); });
+        }
+      });
+    }
+    function deleteQuestion(id, index, pick) {
+      var s = byId(id); if (!s) return; var qs = s.questions || [], q = qs[index]; if (!q) return;
+      if (qs.length <= 1) { toast('Bộ chỉ còn một câu. Muốn bỏ cả bộ, bấm ⋯ rồi chọn Xóa.'); return; }
+      if (!win.confirm('Xóa câu ' + (index + 1) + ' khỏi bộ «' + (s.name || 'Bộ câu hỏi') + '»?\n\n«' + textOf(q).slice(0, 140) + '»')) return;
+      var draft = JSON.parse(JSON.stringify(s)); draft.questions.splice(index, 1); draft.updatedAt = new Date().toISOString();
+      writeSets([], [draft]).then(function () {
+        var i = sets().findIndex(function (x) { return String(x.id) === String(id); }); if (i >= 0) sets()[i] = draft;
+        refresh(); view(id, pick); toast('Đã xóa câu hỏi. Bộ còn ' + draft.questions.length + ' câu.');
+      }).catch(function (err) { toast('Chưa xóa được: ' + (err && err.message || 'lỗi lưu trữ')); });
+    }
 
     function exportSet(s) { var blob = new Blob([JSON.stringify({ format: 'HMV-question-set-v1', exportedAt: new Date().toISOString(), set: s }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = doc.createElement('a'); a.href = url; a.download = 'bo-cau-hoi-' + String(s.id || 'bo').replace(/[^a-z0-9-]/gi, '_') + '.json'; a.click(); win.setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
 
@@ -342,7 +448,7 @@
     }
 
     function action(e) {
-      var b = e.target.closest('[data-kho-view],[data-kho-edit],[data-kho-addto],[data-kho-play],[data-kho-practice],[data-kho-copy],[data-kho-export],[data-kho-exportpick],[data-kho-delete],[data-kho-add],[data-kho-file],[data-kho-demo],[data-kho-kind],[data-kho-clear]');
+      var b = e.target.closest('[data-kho-view],[data-kho-edit],[data-kho-addto],[data-kho-play],[data-kho-practice],[data-kho-copy],[data-kho-export],[data-kho-exportpick],[data-kho-delete],[data-kho-add],[data-kho-file],[data-kho-demo],[data-kho-kind],[data-kho-clear],[data-kho-clean],[data-kho-undo],[data-kho-undoclose],[data-kho-restore],[data-kho-restoreall]');
       if (!b || b.disabled) return; var d = b.dataset;
       if (d.khoView) view(d.khoView);
       else if (d.khoEdit) edit(d.khoEdit);
@@ -352,11 +458,16 @@
       else if (d.khoCopy && typeof win.questionBankCopy === 'function') { win.questionBankCopy(d.khoCopy); win.setTimeout(refresh, 0); }
       else if (d.khoExport) { exportSet(byId(d.khoExport)); toast('Đã xuất tệp. Gửi tệp .json cho đồng nghiệp; người nhận bấm 📥 Nhập từ tệp.'); }
       else if ('khoExportpick' in d) exportPicker();
-      else if (d.khoDelete && typeof win.questionBankRemoveSet === 'function') { win.questionBankRemoveSet(d.khoDelete); win.setTimeout(refresh, 0); }
+      else if (d.khoDelete) { var mm = doc.getElementById('khoModal'); removeSets([d.khoDelete]).then(function (ok) { if (ok && mm) mm.remove(); }); }
+      else if ('khoClean' in d) cleanDialog();
+      else if ('khoUndo' in d) undoRemove();
+      else if ('khoUndoclose' in d) { undoInfo = null; refresh(); }
+      else if (d.khoRestore) restoreDemo([d.khoRestore]);
+      else if ('khoRestoreall' in d) restoreDemo(missingDemo().map(function (s) { return String(s.id); }));
       else if ('khoAdd' in d) { if (win.hmvC7QuestionBank && typeof win.hmvC7QuestionBank.open === 'function') win.hmvC7QuestionBank.open(); }
       /* 1.1: lối vào riêng cho nhập bằng tệp — mở cùng hộp thoại Thêm câu hỏi, ở sẵn thẻ "Tải tệp". */
       else if ('khoFile' in d) { if (win.hmvC7QuestionBank && typeof win.hmvC7QuestionBank.open === 'function') { win.hmvC7QuestionBank.open(); var tab = doc.querySelector('#qbStage7Modal [data-source="file"]'); if (tab) tab.click(); } }
-      else if ('khoDemo' in d) seedDemo(true).then(function (n) { toast(n ? 'Đã nạp ' + n + ' bộ câu hỏi mẫu.' : 'Các bộ mẫu đã có sẵn.'); }).catch(function (err) { toast(err.message || 'Không nạp được bộ mẫu.'); });
+      else if ('khoDemo' in d) restoreDialog();
       else if (d.khoKind) { filters.kind = d.khoKind; refresh(); }
       else if ('khoClear' in d) { filters = { search: '', grade: 'ALL', subject: 'ALL', topic: 'ALL', level: 'ALL', kind: 'ALL' }; refresh(); }
     }
@@ -370,9 +481,10 @@
 
     win.questionBankRender = bankHtml;
     win.renderQuestions = function () { var el = doc.getElementById('questions'); if (el) el.innerHTML = bankHtml(); };
-    win.hmvKho = { validity: validity, kindOf: kindOf, compatibility: compatibility, gameCounts: gameCounts, renderBank: bankHtml, seedDemo: seedDemo, practice: practice, answerMatches: answerMatches, refresh: refresh };
+    win.hmvKho = { validity: validity, kindOf: kindOf, compatibility: compatibility, gameCounts: gameCounts, renderBank: bankHtml, seedDemo: seedDemo, pruneHidden: pruneHidden, syncHidden: syncHidden, removeSets: removeSets, hiddenIds: hiddenIds, HIDDEN_KEY: HIDDEN_KEY, practice: practice, answerMatches: answerMatches, refresh: refresh };
     win.hmvC7B = win.hmvKho;
     var active = doc.getElementById('questions'); if (active && active.classList.contains('active')) win.renderQuestions();
+    hiddenSeen = hiddenIds();
     seedWhenReady(60);
   }
 

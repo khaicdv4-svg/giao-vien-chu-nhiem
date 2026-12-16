@@ -21,7 +21,8 @@
   'use strict';
 
   var FORMAT = 'hmv-toan-bo-du-lieu';
-  var LS_DATA = /^(tk_workspace_|tk_classmeta_)|^(tk_students|tk_scores|tk_questions)$/;
+  /* 2.84: kèm hmv_mau_da_xoa (bộ mẫu đã xóa); khi Gộp thì hợp hai danh sách. */
+  var LS_DATA = /^(tk_workspace_|tk_classmeta_)|^(tk_students|tk_scores|tk_questions|hmv_mau_da_xoa)$/;
   var UNDO_DB = 'hmv-xuat-nhap';
 
   /* ---------- Phần thuần (kiểm thử được trong Node) ---------- */
@@ -130,6 +131,9 @@
           var m = mergeWorkspace(have, file.ls[k], demo);
           if (m.value !== have) setLs[k] = m.value;
           r.studentsAdded += m.added; if (m.replacedDemo) r.demoReplaced++;
+        } else if (k === 'hmv_mau_da_xoa') {
+          var arr = function (v) { v = parseJson(v); return Array.isArray(v) ? v : []; }, u = arr(have).concat(arr(file.ls[k])).map(String).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort();
+          if (JSON.stringify(u) !== have) setLs[k] = JSON.stringify(u);
         } else if (have == null) setLs[k] = file.ls[k];
       });
       file.questionSets.forEach(function (s) {
@@ -190,6 +194,7 @@
     try { if (typeof win.hmvReloadWorkspace === 'function') win.hmvReloadWorkspace(); } catch (e) {}
     ['renderStudents', 'renderAttendance', 'renderScores'].forEach(function (f) { try { if (typeof win[f] === 'function') win[f](); } catch (e) {} });
     try { if (typeof win.questionBankLoad === 'function') win.questionBankLoad(); } catch (e) {}
+    win.setTimeout(function () { try { if (win.hmvKho && typeof win.hmvKho.syncHidden === 'function') win.hmvKho.syncHidden(); } catch (e) {} }, 350);
     win.setTimeout(function () {
       ['questions', 'games', 'dashboard'].forEach(function (id) {
         var v = doc.getElementById(id), f = { questions: 'renderQuestions', games: 'renderGames', dashboard: 'renderDashboard' }[id];

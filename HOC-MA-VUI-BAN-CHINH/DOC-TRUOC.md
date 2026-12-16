@@ -6,6 +6,16 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.84 – Xóa bộ câu hỏi có sẵn, Dọn Kho (16/12/2026)
+
+- `app/kho-cau-hoi.js`: khóa localStorage mới `hmv_mau_da_xoa` (mảng mã bộ mẫu `mau-…` đã xóa). `seedDemo(force, only)` bỏ qua bộ trong danh sách (kể cả khi cờ `hmv_demo_sets_vN` mất hoặc bản mới thêm bộ mẫu); `only` để khôi phục từng bộ. `pruneHidden()` gỡ bộ mẫu bị ẩn khỏi `questionBankSets` và IndexedDB, gọi khi khởi động và mỗi lần vẽ Kho. `syncHidden()` so với danh sách đã thấy: ẩn bộ mới bị xóa, nạp lại bộ máy khác vừa khôi phục.
+- Xóa bộ: `removeSets(ids)` thay `questionBankRemoveSet` ở Kho mới; xóa từng khóa trong IndexedDB (không clear cả store), giữ bản sao trong bộ nhớ cho thanh "↶ Hoàn tác" (mất khi tải lại trang). Kho trống hẳn thì gọi `questionBankLoad()` để tạo lại bộ "Câu hỏi hiện tại" như cũ.
+- Hộp "🗑 Dọn Kho" (`cleanDialog`), "↶ Khôi phục bộ mẫu" (`restoreDialog`), nút "🗑 Xóa câu" trong Xem (`deleteQuestion`, bộ phải còn ≥ 1 câu).
+- `dong-bo.js` LS_SYNC và `xuat-nhap-du-lieu.js` LS_DATA thêm `hmv_mau_da_xoa`; Nhập kiểu Gộp hợp hai danh sách; sau đồng bộ / nhập gọi `hmvKho.syncHidden()`.
+- Chưa đổi: `tran-dau.js` vẫn có thể lấy bộ mẫu trong app làm "bộ demo" khi trò chơi để Tự động và thầy cô có dưới 10 câu (chọn "Chỉ dùng câu hỏi của tôi" để tắt). Nút xóa ở danh sách bộ kiểu cũ trong index.html vẫn xóa được nhưng không ghi vào danh sách đồng bộ.
+- Kiểm thử: `kiem-thu/xoa-bo-mau.cjs` 14/14; chạy lại xuat-nhap-du-lieu 13/13, xuat-nhap-bo 31/31, them-cau-hoi 9/9, tieng-anh 11/11, luu-danh-sach 11/11.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.84-xoa-bo-mau`.
+
 ## Bản 2.83 – Xuất / Nhập toàn bộ dữ liệu (16/12/2026)
 
 - File mới `app/xuat-nhap-du-lieu.js` (`window.HmvXuatNhap`), nạp sau `luu-danh-sach.js`, có trong APP_SHELL.
