@@ -5,7 +5,7 @@ Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả t
 
 File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
 
-Cập nhật lần cuối: 16/12/2026, bản 2.83.
+Cập nhật lần cuối: 16/12/2026, bản 2.84.
 
 ## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
 
@@ -34,6 +34,7 @@ Cập nhật lần cuối: 16/12/2026, bản 2.83.
 - [x] Thêm câu hỏi: bấm lưu là tự phân tích và lưu, không bắt buộc bấm Phân tích trước (2.81)
 - [x] Lớp 1–3 được câu trắc nghiệm 3 phương án A, B, C, dùng được trong trò chơi (2.82)
 - [x] Xuất / Nhập toàn bộ dữ liệu (mọi lớp, học sinh, Kho câu hỏi) bằng một tệp, gộp hoặc thay thế, có hoàn tác (2.83)
+- [x] Giáo viên xóa bộ câu hỏi có sẵn (bộ mẫu), Dọn Kho nhiều bộ, hoàn tác, khôi phục bộ mẫu, xóa từng câu; danh sách đã xóa đi theo đồng bộ (2.84)
 - [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
 Còn phải làm:

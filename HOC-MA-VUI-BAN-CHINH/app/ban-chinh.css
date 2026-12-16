@@ -1231,3 +1231,24 @@ html body #games .rh-zones[data-n="5"] .rh-zone-name,html body #games .rh-zones[
   html body .sidebar .nav-shell .nav button{min-height:40px;padding-top:6px;padding-bottom:6px}
   html body .sidebar .nav-tools{padding-top:8px}
 }
+
+/* 2.84: xóa bộ / dọn Kho / hoàn tác / khôi phục bộ mẫu */
+.kho-undo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border:1px solid #fcd34d;border-radius:12px;background:#fffbeb;color:#78350f;font-weight:650}
+.kho-undo>span{flex:1 1 200px}
+.kho-undo .btn{margin:0}
+.kho-more .kho-del{color:#b91c1c}
+.kho-more .kho-del:hover{background:#fef2f2}
+.kho-question{position:relative}
+.kho-qdel{display:inline-block;margin-top:8px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#b91c1c;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.kho-qdel:hover{background:#fef2f2}
+.kho-clean-quick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.kho-clean-quick .btn{margin:0}
+.kho-clean-list li{padding:0}
+.kho-clean-list label{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;cursor:pointer}
+.kho-clean-list input{width:22px;height:22px;flex:0 0 auto;accent-color:#dc2626}
+.kho-clean-list label>span{display:grid;gap:2px;min-width:0}
+.kho-clean-list li:has(input:checked){border-color:#f87171;background:#fef2f2}
+.btn.kho-danger{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.kho-danger:disabled{opacity:.5;cursor:not-allowed}
+.kho-dialog .kho-section{color:#1e293b;text-shadow:none;margin:14px 0 8px;font-size:16px}
+.kho-dialog .kho-section span{color:#64748b;font-weight:600}

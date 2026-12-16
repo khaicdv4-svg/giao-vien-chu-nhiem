@@ -3,6 +3,14 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.84 (16/12/2026)
+- Thầy cô xóa được các bộ câu hỏi có sẵn (bộ mẫu đi kèm app) để Kho gọn theo nhu cầu. Bộ mẫu đã xóa không tự hiện lại khi tải lại trang hay khi app cập nhật.
+- Nút mới "🗑 Dọn Kho" ở đầu Kho câu hỏi: đánh dấu nhiều bộ (có nút "Chọn tất cả bộ mẫu") rồi xóa một lần. Xóa từng bộ vẫn ở menu ⋯, nay ghi rõ "🗑 Xóa bộ mẫu…" hoặc "🗑 Xóa bộ…".
+- Luôn hỏi lại trước khi xóa. Xóa xong có thanh "↶ Hoàn tác" để lấy lại ngay nếu lỡ tay.
+- Nút "↶ Khôi phục bộ mẫu (số bộ)" thay nút "Nạp bộ câu hỏi mẫu": chọn khôi phục từng bộ hoặc tất cả.
+- Trong "Xem" một bộ, mỗi câu có nút "🗑 Xóa câu" để bỏ riêng câu không cần.
+- Đồng bộ mã ghép và tệp Xuất / Nhập toàn bộ dữ liệu mang theo danh sách bộ mẫu đã xóa: xóa trên máy tính thì màn hình tương tác cũng ẩn theo.
+
 ## 2.83 (16/12/2026)
 - Xuất / Nhập toàn bộ dữ liệu bằng một tệp: mọi lớp, danh sách học sinh, điểm và toàn bộ Kho câu hỏi (trừ bộ mẫu).
 - Mở ở bốn chỗ: nút "⇅ Xuất / Nhập dữ liệu" trên cùng (máy tính, trước đây nút "Lưu dữ liệu" chỉ hiện thông báo), thẻ đầu trang Cài đặt & dữ liệu, nút "⇅ Xuất / Nhập toàn bộ" ở trang Lớp học, nút "⇅ Toàn bộ dữ liệu" ở Kho câu hỏi.

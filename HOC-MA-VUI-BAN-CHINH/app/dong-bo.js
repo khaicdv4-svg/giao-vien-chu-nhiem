@@ -21,7 +21,8 @@
   var STATE_KEY = 'hmv_dong_bo';
   var CONFIG_URL = './cau-hinh-dong-bo.json';
   var B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  var LS_SYNC = /^(tk_workspace_|tk_classmeta_)|^(tk_students|tk_scores|tk_questions)$/;
+  /* 2.84: thêm hmv_mau_da_xoa (danh sách bộ mẫu thầy cô đã xóa) để máy kia cũng ẩn theo. */
+  var LS_SYNC = /^(tk_workspace_|tk_classmeta_)|^(tk_students|tk_scores|tk_questions|hmv_mau_da_xoa)$/;
   var MAX_BLOB = 7500000;
   var TICK_MS = 30000;
 
@@ -187,6 +188,7 @@
     var playing = win.classroomGame && win.classroomGame.started;
     ['renderStudents', 'renderAttendance', 'renderScores'].forEach(function (f) { try { if (typeof win[f] === 'function') win[f](); } catch (e) {} });
     if (res.qs && typeof win.questionBankLoad === 'function') { try { win.questionBankLoad(); } catch (e) {} }
+    if (touched.indexOf('hmv_mau_da_xoa') >= 0 && win.hmvKho && typeof win.hmvKho.syncHidden === 'function') win.setTimeout(function () { try { win.hmvKho.syncHidden(); } catch (e) {} }, 350);
     win.setTimeout(function () {
       try { var q = doc.getElementById('questions'); if (q && q.classList.contains('active') && typeof win.renderQuestions === 'function') win.renderQuestions(); } catch (e) {}
       try { var g = doc.getElementById('games'); if (!playing && g && g.classList.contains('active') && typeof win.renderGames === 'function') win.renderGames(); } catch (e) {}
