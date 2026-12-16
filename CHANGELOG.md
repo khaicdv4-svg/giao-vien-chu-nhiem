@@ -3,6 +3,14 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.83 (16/12/2026)
+- Xuất / Nhập toàn bộ dữ liệu bằng một tệp: mọi lớp, danh sách học sinh, điểm và toàn bộ Kho câu hỏi (trừ bộ mẫu).
+- Mở ở bốn chỗ: nút "⇅ Xuất / Nhập dữ liệu" trên cùng (máy tính, trước đây nút "Lưu dữ liệu" chỉ hiện thông báo), thẻ đầu trang Cài đặt & dữ liệu, nút "⇅ Xuất / Nhập toàn bộ" ở trang Lớp học, nút "⇅ Toàn bộ dữ liệu" ở Kho câu hỏi.
+- Khi nhập, chọn "Gộp vào dữ liệu đang có" (không xóa gì, chỉ thêm lớp, học sinh, bộ câu hỏi chưa có) hoặc "Thay bằng dữ liệu trong tệp". Lớp còn 32 tên mẫu thì được thay bằng danh sách thật.
+- Có nút "↩ Hoàn tác lần nhập gần nhất" để đưa máy về như trước khi nhập.
+- Điện thoại có nút "📤 Gửi tệp (Zalo, Gmail…)" nếu máy hỗ trợ.
+- Tệp "Tải file sao lưu" kiểu cũ và tệp một bộ câu hỏi vẫn nhập được. Hai nút sao lưu một lớp cũ trong Cài đặt được thay bằng thẻ mới.
+
 ## 2.82 (15/12/2026)
 - Lớp 1, 2, 3: câu trắc nghiệm được nhập 3 phương án A, B, C. Kho xếp vào dạng A–B–C–D, không báo "cần đủ bốn phương án", và các trò chơi (Kéo co, Bình chọn, Bóng bay, Giơ tay, Hộp quà, Đường đua, Ai nhanh hơn, Chế độ giấy, Bảng con) dùng được, hiện 3 ô A, B, C.
 - Lớp 4, 5 giữ như cũ: trò chơi A–B–C–D cần đủ 4 phương án.

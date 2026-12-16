@@ -6,6 +6,17 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.83 – Xuất / Nhập toàn bộ dữ liệu (16/12/2026)
+
+- File mới `app/xuat-nhap-du-lieu.js` (`window.HmvXuatNhap`), nạp sau `luu-danh-sach.js`, có trong APP_SHELL.
+- Phạm vi giống đồng bộ QR: localStorage `tk_workspace_…`, `tk_classmeta_…`, `tk_students`, `tk_scores`, `tk_questions` và IndexedDB `tro-ly-giao-vien-audio/questionSets` trừ `mau-…`. Tệp `{format:'hmv-toan-bo-du-lieu', version:1, summary, localStorage, questionSets}`. Không gồm thi đua dài hạn (`tk_competition_…`), ảnh, clip, âm thanh (những thứ này vẫn ở `backup.html` ZIP).
+- Nhập: `remapUser` đổi mã giáo viên trong khóa lớp/danh mục lớp về mã của máy đang dùng. `plan()` tính trước rồi mới ghi. Gộp: lớp mới thêm nguyên; lớp đã có thêm học sinh chưa có tên (so không phân biệt hoa thường, khoảng trắng), lớp chỉ có `defaultStudents` thì thay; bộ câu hỏi trùng `id` giữ bản `updatedAt` mới hơn. Thay thế: xóa các khóa trên và bộ không phải mẫu, rồi ghi tệp.
+- Trước khi ghi, lưu bản trước khi nhập vào IndexedDB riêng `hmv-xuat-nhap/snap` (id `truoc-khi-nhap`), nút Hoàn tác khôi phục và xóa bản này.
+- Đọc được tệp cũ `{students, scoreData, questionData}` (vào lớp đang chọn) và `HMV-question-set-v1`. `window.exportBackup` trỏ sang hộp mới; `importBackup` giữ nguyên.
+- Nút "⇩ Lưu dữ liệu" trên topbar (trước chỉ `showToast`) đổi thành `#hmvDataTopBtn`. Thêm `#hmvDataCard` (Cài đặt, bỏ khối "Sao lưu và khôi phục" một lớp), `#hmvDataStudentsBtn`, `#hmvDataKhoBtn` (topbar bị ẩn trên điện thoại).
+- Kiểm thử: `kiem-thu/xuat-nhap-du-lieu.cjs` 13/13 (5 phần thuần, 8 trên trình duyệt 1280 và 390). Chạy lại `luu-danh-sach` 11/11, `xuat-nhap-bo` 31/31, `luu-lop-6-nhom` 13/13, `dong-bo-qr` 13/14 (bài còn lại thiếu gói `pngjs` trên máy kiểm thử, không liên quan).
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.83-xuat-nhap-du-lieu`.
+
 ## Bản 2.82 – Câu A, B, C (3 phương án) cho lớp 1–3 (15/12/2026)
 
 - `app/question-quick-stage6.js`: thêm `window.hmvAbcLowGrade(q, set)` (lớp lấy từ `q.grade` → `set.grade` → `getCurrentClassContext()`; mọi chữ số lớp đều ≤ 3 mới tính là lớp 1–3, nên "Lớp 1–5" không tính) và `window.hmvAbcOk(n, q, set)` (4 phương án, hoặc 3 khi lớp 1–3). `errors()` dùng luật này; `millionaire` vẫn bắt 4. `forGame`/`normalize` đổi SINGLE 3 phương án → ABCD khi lớp 1–3; câu tạo nhanh trong trò lấy lớp đang chọn thay cho mặc định "Lớp 4".
