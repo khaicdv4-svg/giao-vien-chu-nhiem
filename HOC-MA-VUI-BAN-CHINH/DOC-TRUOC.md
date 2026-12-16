@@ -6,6 +6,15 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.85 – Đồng bộ các máy dễ dùng: mã 12 chữ số (16/12/2026)
+
+- Lý do: thẻ Đồng bộ QR (2.70) nằm khuất cuối Trang chủ, ghi "máy tính – điện thoại", máy nhận phải quét QR hoặc gõ mã 26 ký tự. Màn hình tương tác không có camera nên khó dùng.
+- `app/dong-bo.js`: mục "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng menu trái (`#dbTopBtn`, `data-view="dongBoCacMay"`, nên bảng "Thêm" trên điện thoại tự có). Bấm mở hộp `#dbModal`: chọn "📤 Máy này đã có dữ liệu" (hiện mã 12 chữ số to, QR và nút chép link nằm trong "Cách khác") hoặc "📥 Máy này cần nhận dữ liệu" (ô nhập số to, bàn phím số; vẫn nhận mã dài/link trong "Có mã dài…").
+- Mã ngắn: không đổi máy chủ. Máy có dữ liệu ghi mã ghép 26 ký tự lên `hmv_dong_bo_ghi` dưới mã kho `SHA-256("hmv-ma-ngan-id:"+12 số)`, mã hóa AES-GCM bằng `SHA-256("hmv-ma-ngan-key:"+12 số)`, kèm hạn 30 phút. Máy nhận đọc, kiểm hạn, ghép, rồi ghi đè `v1:x` để mã chỉ dùng một lần.
+- Thẻ ở Trang chủ đổi tên "Đồng bộ các máy của thầy cô", hai nút lớn mở cùng hộp. Lối tắt trong Cài đặt mở hộp.
+- Kiểm thử: `kiem-thu/dong-bo-qr.cjs` 15/15 (thêm bài màn hình tương tác 1920 gõ 12 số, mã dùng xong bị xóa, mã sai/thiếu số). Chạy lại `xuat-nhap-du-lieu` 13/13, `luu-danh-sach` 11/11.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.85-dong-bo-de-dung`.
+
 ## Bản 2.84 – Xóa bộ câu hỏi có sẵn, Dọn Kho (16/12/2026)
 
 - `app/kho-cau-hoi.js`: khóa localStorage mới `hmv_mau_da_xoa` (mảng mã bộ mẫu `mau-…` đã xóa). `seedDemo(force, only)` bỏ qua bộ trong danh sách (kể cả khi cờ `hmv_demo_sets_vN` mất hoặc bản mới thêm bộ mẫu); `only` để khôi phục từng bộ. `pruneHidden()` gỡ bộ mẫu bị ẩn khỏi `questionBankSets` và IndexedDB, gọi khi khởi động và mỗi lần vẽ Kho. `syncHidden()` so với danh sách đã thấy: ẩn bộ mới bị xóa, nạp lại bộ máy khác vừa khôi phục.

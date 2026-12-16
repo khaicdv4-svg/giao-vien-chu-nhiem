@@ -1,4 +1,4 @@
-/* Đồng bộ máy tính – điện thoại bằng mã QR (05/12/2026).
+/* Đồng bộ máy tính – điện thoại bằng mã QR (05/12/2026). 2.85 (16/12/2026): hộp "Đồng bộ các máy" + mã ngắn 12 chữ số.
  *
  * - Một máy "Tạo mã ghép": sinh 16 byte ngẫu nhiên (mã ghép). Mã kho trên máy chủ và chìa khóa mã hóa đều tính ra
  *   từ mã ghép bằng SHA-256. Máy chủ chỉ thấy mã kho và một khối dữ liệu đã mã hóa AES-GCM; không đọc được nội dung.
@@ -92,7 +92,7 @@
   function saveState() { try { if (state) win.localStorage.setItem(STATE_KEY, JSON.stringify(state)); else win.localStorage.removeItem(STATE_KEY); } catch (e) { setStatus('Bộ nhớ máy đầy, chưa lưu được trạng thái đồng bộ.', 'bad'); } }
   function toast(t) { if (typeof win.showToast === 'function') win.showToast(t); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function setStatus(text, tone) { status = { text: text, tone: tone || '' }; var el = doc.getElementById('dbStatus'); if (el) { el.textContent = text; el.className = 'db-status ' + (tone || ''); } }
+  function setStatus(text, tone) { status = { text: text, tone: tone || '' }; Array.prototype.forEach.call(doc.querySelectorAll('#dbStatus,[data-db-status]'), function (el) { el.textContent = text; el.className = 'db-status ' + (tone || ''); }); }
   function timeText(iso) { if (!iso) return ''; var d = new Date(iso); return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('vi-VN'); }
 
   function decodeRole(key) { var p = String(key).split('.')[1]; if (!p) return ''; try { return String(JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))).role || ''); } catch (e) { return ''; } }
@@ -127,17 +127,17 @@
   function b64(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)); return btoa(s); }
   function unb64(s) { var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
   function pipe(bytes, Stream, mode) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
-  function encrypt(obj) {
+  function encrypt(obj, useKey) {
     var plain = te.encode(JSON.stringify(obj)), gz = typeof win.CompressionStream === 'function';
     return (gz ? pipe(plain, win.CompressionStream, 'gzip') : Promise.resolve(plain)).then(function (data) {
       var iv = win.crypto.getRandomValues(new Uint8Array(12));
-      return win.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, keys.key, data).then(function (ct) { var c = new Uint8Array(ct), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); return 'v1:' + (gz ? 'z' : 'p') + ':' + b64(all); });
+      return win.crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, useKey || keys.key, data).then(function (ct) { var c = new Uint8Array(ct), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); return 'v1:' + (gz ? 'z' : 'p') + ':' + b64(all); });
     });
   }
-  function decrypt(text) {
+  function decrypt(text, useKey) {
     var m = /^v1:([zp]):(.+)$/.exec(String(text || '')); if (!m) return Promise.reject(Error('Dữ liệu trên máy chủ không đúng định dạng.'));
     var all = unb64(m[2]);
-    return win.crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, keys.key, all.slice(12)).catch(function () { throw Error('Không mở được dữ liệu: mã ghép không khớp.'); })
+    return win.crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, useKey || keys.key, all.slice(12)).catch(function () { throw Error('Không mở được dữ liệu: mã ghép không khớp.'); })
       .then(function (pt) { pt = new Uint8Array(pt); if (m[1] === 'p') return pt; if (typeof win.DecompressionStream !== 'function') throw Error('Trình duyệt quá cũ, chưa giải nén được dữ liệu đồng bộ.'); return pipe(pt, win.DecompressionStream, 'gzip'); })
       .then(function (b) { return JSON.parse(td.decode(b)); });
   }
@@ -272,34 +272,76 @@
   function qrSvg(text) {
     return loadScript('./vendor/qr/qrcode.js', 'qrcode').then(function (qrcode) { var q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 3, scalable: true }); });
   }
-  function card() { return doc.getElementById('dongBoCard'); }
-  function renderCard() {
-    var c = card(); if (!c) return;
-    var on = !!(state && state.code);
-    if (!cfg) {
-      c.innerHTML = '<h3>🔗 Đồng bộ máy tính – điện thoại</h3><p class="db-sub">Chức năng này cần máy chủ đồng bộ. App chưa có tệp cấu hình nên đang tắt; dữ liệu vẫn chỉ lưu trên từng máy.</p>';
-      return;
-    }
-    if (!on) {
-      c.innerHTML = '<h3>🔗 Đồng bộ máy tính – điện thoại</h3>'
-        + '<p class="db-sub">Quét mã QR một lần là máy tính và điện thoại dùng chung <b>kho câu hỏi, danh sách học sinh và điểm thi đua</b>. Sửa ở máy nào, máy kia tự cập nhật khi có mạng. Dữ liệu được mã hóa trên máy trước khi gửi đi; máy chủ không đọc được.</p>'
-        + '<div class="db-steps"><div><b>Máy đã có dữ liệu</b> (thường là máy tính)<button class="btn color" data-db="create">＋ Tạo mã ghép</button></div>'
-        + '<div><b>Máy cần nhận dữ liệu</b> (thường là điện thoại)<button class="btn soft" data-db="scan">📷 Quét mã QR</button><label class="db-code">Hoặc gõ mã ghép<input class="input" id="dbCodeInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" autocomplete="off" autocapitalize="characters"></label><button class="btn soft" data-db="join">Ghép bằng mã</button></div></div>'
-        + '<p id="dbStatus" class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>';
-      return;
-    }
-    c.innerHTML = '<h3>🔗 Đồng bộ máy tính – điện thoại <span class="db-on">Đang bật</span></h3>'
-      + '<p class="db-sub">Máy này đang dùng chung kho với các máy đã ghép. Muốn thêm máy, bấm <b>Hiện mã QR</b> rồi dùng máy kia quét.</p>'
-      + '<p id="dbStatus" class="db-status ' + esc(status.tone) + '">' + esc(status.text || (state.last ? 'Đã đồng bộ lúc ' + timeText(state.last) : 'Chưa đồng bộ lần nào.')) + '</p>'
-      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="show">▣ Hiện mã QR</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>'
-      + '<div id="dbQrBox"></div>';
+  /* ---------- 2.85: Mã ngắn 12 chữ số (dễ gõ trên màn hình tương tác không có camera) ----------
+   * Máy có dữ liệu xin một mã ngắn: app cất mã ghép 26 ký tự lên máy chủ, MÃ HÓA bằng chìa khóa tính từ mã ngắn,
+   * dưới mã kho cũng tính từ mã ngắn (dùng lại đúng hai hàm hmv_dong_bo_doc/ghi, không đổi máy chủ).
+   * Máy kia gõ 12 chữ số → lấy được mã ghép → ghép như cũ, rồi xóa mã ngắn (ghi đè rác). Mã ngắn hết hạn sau 30 phút. */
+  var SHORT_MIN = 30;
+  function makeShort() { var r = win.crypto.getRandomValues(new Uint32Array(3)), out = ''; for (var i = 0; i < 3; i++) out += String(r[i] % 10000).padStart(4, '0'); return out; }
+  function cleanShort(text) { var d = String(text || '').replace(/\D/g, ''); return d.length === 12 ? d : ''; }
+  function prettyShort(d) { return d.replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3'); }
+  function shortKeys(d) {
+    var raw = te.encode(d);
+    return Promise.all([sha('hmv-ma-ngan-id:', raw), sha('hmv-ma-ngan-key:', raw)]).then(function (r) {
+      var id = Array.from(r[0].slice(0, 16), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+      return win.crypto.subtle.importKey('raw', r[1], 'AES-GCM', false, ['encrypt', 'decrypt']).then(function (k) { return { id: id, key: k }; });
+    });
   }
-  function showQr(box) {
-    var code = state.code;
-    box.innerHTML = '<p class="db-sub">Đang tạo mã…</p>';
-    qrSvg(linkFor(code)).then(function (svg) {
-      box.innerHTML = '<div class="db-qr"><div class="db-qr-img">' + svg + '</div><div><p><b>Cách ghép máy khác:</b></p><ol><li>Mở camera điện thoại, quét mã này rồi chạm vào đường link hiện ra.</li><li>Nếu đang dùng app cài trên màn hình chính: mở app, kéo xuống cuối <b>Trang chủ</b>, bấm <b>Quét mã QR</b>.</li><li>Hoặc gõ mã ghép: <code class="db-codetext">' + esc(prettyCode(code)) + '</code></li></ol><p class="db-warn">Giữ kín mã này: ai có mã đều xem và sửa được dữ liệu. Nên chép mã cất vào nơi an toàn để dùng khi đổi máy.</p></div></div>';
-    }).catch(function (e) { box.innerHTML = '<p class="db-status bad">' + esc(e.message) + '</p><p>Mã ghép: <code class="db-codetext">' + esc(prettyCode(code)) + '</code></p>'; });
+  function publishShort(n) {
+    var d = makeShort(), het = Date.now() + SHORT_MIN * 60000;
+    return loadConfig().then(function (c) {
+      if (!c) throw Error('App chưa có cấu hình máy chủ đồng bộ.');
+      return shortKeys(d);
+    }).then(function (k) {
+      return encrypt({ c: state.code, het: het }, k.key).then(function (blob) { return rpc('hmv_dong_bo_ghi', { p_id: k.id, p_rev: 0, p_du_lieu: blob }); });
+    }).then(function (rev) {
+      if (Number(rev) < 0) { if ((n || 0) < 3) return publishShort((n || 0) + 1); throw Error('Chưa tạo được mã, thử lại.'); }
+      return { code: d, het: het };
+    });
+  }
+  function resolveShort(d) {
+    return loadConfig().then(function (c) {
+      if (!c) throw Error('App chưa có cấu hình máy chủ đồng bộ.');
+      if (win.navigator && win.navigator.onLine === false) throw Error('Máy này đang mất mạng. Hãy kết nối mạng rồi thử lại.');
+      return shortKeys(d);
+    }).then(function (k) {
+      return rpc('hmv_dong_bo_doc', { p_id: k.id, p_rev: 0 }).then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : null;
+        if (!row || !/^v1:[zp]:/.test(row.du_lieu || '')) throw Error('Mã không đúng hoặc đã dùng rồi. Hãy lấy mã mới trên máy kia.');
+        return decrypt(row.du_lieu, k.key).catch(function () { throw Error('Mã không đúng. Kiểm tra lại 12 chữ số.'); }).then(function (o) {
+          if (!o || !o.c || !fromB32(o.c)) throw Error('Mã không đúng. Kiểm tra lại 12 chữ số.');
+          if (o.het && o.het < Date.now()) throw Error('Mã đã hết hạn (dùng trong ' + SHORT_MIN + ' phút). Hãy lấy mã mới trên máy kia.');
+          return { code: o.c, burn: function () { return rpc('hmv_dong_bo_ghi', { p_id: k.id, p_rev: Number(row.rev), p_du_lieu: 'v1:x' }).catch(function () {}); } };
+        });
+      });
+    });
+  }
+
+  /* ---------- Giao diện ---------- */
+  function card() { return doc.getElementById('dongBoCard'); }
+  var TITLE = '🔗 Đồng bộ các máy của thầy cô';
+  function renderCard() {
+    var c = card(); if (c) {
+      var on = !!(state && state.code);
+      if (!cfg) c.innerHTML = '<h3>' + TITLE + '</h3><p class="db-sub">Chức năng này cần máy chủ đồng bộ. App chưa có tệp cấu hình nên đang tắt; dữ liệu vẫn chỉ lưu trên từng máy.</p>';
+      else if (!on) c.innerHTML = '<h3>' + TITLE + '</h3>'
+        + '<p class="db-sub">Dùng chung <b>kho câu hỏi, danh sách học sinh, điểm và các lớp</b> giữa máy tính, màn hình tương tác, điện thoại. Làm một lần, sau đó các máy tự khớp nhau.</p>'
+        + '<div class="db-big2"><button class="btn color" data-db="give">📤 Máy này đã có dữ liệu<small>Lấy mã cho máy kia</small></button>'
+        + '<button class="btn soft" data-db="take">📥 Máy này cần nhận dữ liệu<small>Nhập mã từ máy kia</small></button></div>'
+        + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>';
+      else c.innerHTML = '<h3>' + TITLE + ' <span class="db-on">Đang bật</span></h3>'
+        + '<p class="db-sub">Máy này đang dùng chung dữ liệu với các máy đã ghép. Muốn thêm máy, bấm <b>Lấy mã cho máy khác</b>.</p>'
+        + '<p id="dbStatus" data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
+        + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
+    }
+    renderModal();
+    var tb = doc.getElementById('dbTopBtn'); if (tb) tb.classList.toggle('db-top-on', !!(state && state.code));
+  }
+  function lastText() { return state && state.last ? 'Đã đồng bộ lúc ' + timeText(state.last) : 'Chưa đồng bộ lần nào.'; }
+  function qrBlock(code) {
+    var box = doc.createElement('div'); box.className = 'db-qr-img';
+    qrSvg(linkFor(code)).then(function (svg) { box.innerHTML = svg; }).catch(function () { box.remove(); });
+    return box;
   }
   function scan() {
     var old = doc.getElementById('dbScan'); if (old) old.remove();
@@ -334,20 +376,111 @@
     setStatus('Đang ghép…', 'busy');
     pair(code, false).then(function () { toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.'); }).catch(function (e) { setStatus(e.message, 'bad'); toast(e.message); });
   }
+
+  /* ---------- Hộp "Đồng bộ các máy" (2.85): mở từ nút trên thanh trên cùng, thẻ Trang chủ, Cài đặt ---------- */
+  var modalView = '', give = null;
+  function modal() { return doc.getElementById('dbModal'); }
+  function openModal(view) {
+    var m = modal();
+    if (!m) {
+      m = doc.createElement('div'); m.id = 'dbModal'; m.className = 'db-modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Đồng bộ các máy');
+      m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+      doc.body.appendChild(m);
+    }
+    modalView = view || (state && state.code ? 'on' : 'start');
+    m.hidden = false; renderModal();
+    if (modalView === 'give') startGive();
+    if (modalView === 'take') win.setTimeout(function () { var i = doc.getElementById('dbShortInput'); if (i) i.focus(); }, 60);
+  }
+  function closeModal() { var m = modal(); if (m) m.hidden = true; modalView = ''; }
+  function startGive() {
+    if (give && give.het > Date.now() + 60000 && state && give.of === state.code) return renderModal();
+    give = { loading: true }; renderModal();
+    (state && state.code ? Promise.resolve() : create()).then(function () { return publishShort(); }).then(function (r) {
+      give = { code: r.code, het: r.het, of: state.code }; renderModal();
+    }).catch(function (e) { give = { err: (e && e.message) || 'Chưa tạo được mã.' }; renderModal(); });
+  }
+  function renderModal() {
+    var m = modal(); if (!m || m.hidden || !modalView) return;
+    var head = '<section class="db-box"><header><b>🔗 Đồng bộ các máy</b><button class="btn soft" data-db="close">Đóng</button></header>', body = '';
+    if (!cfg) body = '<p class="db-sub">App chưa có cấu hình máy chủ đồng bộ nên chức năng đang tắt.</p>';
+    else if (modalView === 'start') body = '<p class="db-lead">Thầy cô đang đứng ở máy nào?</p>'
+      + '<div class="db-big2"><button class="btn color" data-db="give">📤 Máy này đã có dữ liệu<small>Ví dụ: máy tính ở nhà. Bấm để lấy mã.</small></button>'
+      + '<button class="btn soft" data-db="take">📥 Máy này cần nhận dữ liệu<small>Ví dụ: màn hình tương tác trên lớp. Bấm để nhập mã.</small></button></div>'
+      + '<p class="db-sub">Làm một lần cho mỗi máy. Sau đó các máy tự khớp nhau mỗi 30 giây khi có mạng.</p>';
+    else if (modalView === 'give') {
+      if (!give || give.loading) body = '<p class="db-lead">Đang tạo mã…</p>';
+      else if (give.err) body = '<p class="db-status bad">' + esc(give.err) + '</p><div class="db-actions"><button class="btn color" data-db="give">Thử lại</button></div>';
+      else body = '<p class="db-lead">Trên máy kia, mở HỌC MÀ VUI, bấm <b>🔗 Đồng bộ các máy</b> (menu bên trái) → <b>📥 Máy này cần nhận dữ liệu</b>, rồi gõ mã:</p>'
+        + '<div class="db-short" id="dbShortCode">' + esc(prettyShort(give.code)) + '</div>'
+        + '<p class="db-sub db-center">Mã dùng một lần, trong ' + SHORT_MIN + ' phút (đến ' + new Date(give.het).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ').</p>'
+        + '<details class="db-more"><summary>Cách khác: quét QR hoặc gửi đường link</summary><div class="db-qr" id="dbQrSlot"><div><p>Máy kia có camera thì quét mã QR này. Hoặc bấm <b>Chép đường link</b>, gửi qua Zalo cho chính mình rồi mở link trên máy kia.</p>'
+        + '<div class="db-actions"><button class="btn soft" data-db="copy">📋 Chép đường link</button>' + (win.navigator && win.navigator.share ? '<button class="btn soft" data-db="share">↗ Gửi qua Zalo…</button>' : '') + '</div>'
+        + '<p class="db-warn">Giữ kín đường link: ai có link đều xem và sửa được dữ liệu.</p></div></div></details>'
+        + '<div class="db-actions db-center"><button class="btn color" data-db="close">Xong</button></div>';
+    } else if (modalView === 'take') body = '<p class="db-lead">Gõ <b>mã 12 chữ số</b> đang hiện trên máy có dữ liệu:</p>'
+      + '<input class="input db-short-input" id="dbShortInput" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000" aria-label="Mã 12 chữ số">'
+      + '<div class="db-actions db-center"><button class="btn color db-go" data-db="join-short">Nhận dữ liệu</button></div>'
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>'
+      + '<p class="db-sub">Chưa có mã? Trên máy có dữ liệu, mở <b>🔗 Đồng bộ các máy</b> (menu bên trái) → <b>📤 Máy này đã có dữ liệu</b>. Dữ liệu chỉ có trên máy này vẫn được giữ và gộp vào.</p>'
+      + '<details class="db-more"><summary>Có mã dài 26 ký tự hoặc muốn quét QR?</summary><label class="db-code">Mã dài hoặc đường link<input class="input" id="dbCodeInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" autocomplete="off" autocapitalize="characters"></label><div class="db-actions"><button class="btn soft" data-db="join">Ghép bằng mã dài</button><button class="btn soft" data-db="scan">📷 Quét mã QR</button></div></details>';
+    else body = '<p class="db-lead"><span class="db-on">Đang bật</span> Máy này đang dùng chung dữ liệu với các máy đã ghép.</p>'
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
+      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
+    var keep = doc.getElementById('dbShortInput'), typed = keep ? keep.value : '';
+    m.innerHTML = head + body + '</section>';
+    var inp = doc.getElementById('dbShortInput');
+    if (inp) {
+      inp.value = typed;
+      inp.addEventListener('input', function () { var d = inp.value.replace(/\D/g, '').slice(0, 12); var p = d.replace(/(\d{4})(?=\d)/g, '$1 '); if (inp.value !== p) inp.value = p; });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') joinShort(); });
+    }
+    var slot = doc.getElementById('dbQrSlot'); if (slot && state && state.code) slot.insertBefore(qrBlock(state.code), slot.firstChild);
+  }
+  function joinShort() {
+    var inp = doc.getElementById('dbShortInput'), v = inp ? inp.value : '', d = cleanShort(v);
+    if (!d) { var long = codeFromText(v); if (long) return joinCode(long, null); setStatus('Mã cần đủ 12 chữ số.', 'bad'); return; }
+    setStatus('Đang tìm dữ liệu…', 'busy');
+    resolveShort(d).then(function (r) { return joinCode(r.code, r.burn); }).catch(function (e) { setStatus(e.message, 'bad'); });
+  }
+  function joinCode(code, burn) {
+    if (state && state.code === toB32(fromB32(code))) { setStatus('Máy này đã dùng chung dữ liệu với máy kia rồi.', 'ok'); if (burn) burn(); return Promise.resolve(); }
+    setStatus('Đang nhận dữ liệu…', 'busy');
+    return pair(code, false).then(function () {
+      if (burn) burn();
+      status = { text: 'Xong! Máy này đã nhận dữ liệu và sẽ tự đồng bộ.', tone: 'ok' };
+      modalView = 'on'; renderCard(); toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.');
+    }).catch(function (e) { setStatus(e.message, 'bad'); });
+  }
+  function copyLink() {
+    var link = state && state.code ? linkFor(state.code) : ''; if (!link) return;
+    var done = function () { toast('Đã chép đường link. Dán vào Zalo gửi cho chính mình.'); };
+    if (win.navigator.clipboard && win.navigator.clipboard.writeText) win.navigator.clipboard.writeText(link).then(done, function () { win.prompt('Chép đường link này:', link); });
+    else win.prompt('Chép đường link này:', link);
+  }
+
   function onClick(e) {
     var b = e.target.closest && e.target.closest('[data-db]'); if (!b) return;
     var a = b.dataset.db;
-    if (a === 'create') { b.disabled = true; setStatus('Đang tạo kho đồng bộ…', 'busy'); create().then(function () { toast('Đã tạo mã ghép. Dùng điện thoại quét mã QR.'); var box = doc.getElementById('dbQrBox'); if (box) showQr(box); }).catch(function (err) { setStatus(err.message, 'bad'); }).finally(function () { b.disabled = false; }); }
-    else if (a === 'join') { var v = (doc.getElementById('dbCodeInput') || {}).value || ''; var c = codeFromText(v); if (!c) { setStatus('Mã ghép không đúng. Mã có 26 ký tự chữ và số.', 'bad'); return; } confirmJoin(c); }
-    else if (a === 'scan') scan();
+    if (a === 'open') openModal();
+    else if (a === 'give') openModal('give');
+    else if (a === 'take') { setStatus('', ''); openModal('take'); }
+    else if (a === 'close') closeModal();
+    else if (a === 'join-short') joinShort();
+    else if (a === 'copy') copyLink();
+    else if (a === 'share') { try { win.navigator.share({ title: 'Đồng bộ HỌC MÀ VUI', url: linkFor(state.code) }).catch(function () {}); } catch (err) { copyLink(); } }
+    else if (a === 'create') { b.disabled = true; setStatus('Đang tạo kho đồng bộ…', 'busy'); create().then(function () { openModal('give'); }).catch(function (err) { setStatus(err.message, 'bad'); }).finally(function () { b.disabled = false; }); }
+    else if (a === 'join') { var v = (doc.getElementById('dbCodeInput') || {}).value || ''; var c = codeFromText(v); if (!c) { setStatus('Mã ghép không đúng. Mã có 26 ký tự chữ và số.', 'bad'); return; } joinCode(c, null); }
+    else if (a === 'scan') { closeModal(); scan(); }
     else if (a === 'goto') goToCard();
     else if (a === 'now') syncOnce();
-    else if (a === 'show') { var box2 = doc.getElementById('dbQrBox'); if (box2) { if (box2.innerHTML) box2.innerHTML = ''; else showQr(box2); } }
-    else if (a === 'stop') { if (win.confirm('Ngừng đồng bộ trên máy này?\n\nDữ liệu đang có trên máy vẫn giữ nguyên. Các máy khác vẫn tiếp tục dùng chung kho.')) { unpair(); toast('Đã ngừng đồng bộ trên máy này.'); } }
+    else if (a === 'stop') { if (win.confirm('Ngừng đồng bộ trên máy này?\n\nDữ liệu đang có trên máy vẫn giữ nguyên. Các máy khác vẫn tiếp tục dùng chung kho.')) { unpair(); give = null; if (modalView) modalView = 'start'; renderCard(); toast('Đã ngừng đồng bộ trên máy này.'); } }
   }
   /* 2.72: thẻ Đồng bộ nằm ở cuối Trang chủ, cạnh mã QR "Quét để trải nghiệm" (khung #hmvQrHomeRow
-     do qr-experiences.js tạo). Cài đặt chỉ còn lối tắt. Không có khung đó thì đặt lại trong Cài đặt như cũ. */
+     do qr-experiences.js tạo). Cài đặt chỉ còn lối tắt. Không có khung đó thì đặt lại trong Cài đặt như cũ.
+     2.85: thêm mục "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng của menu trái (điện thoại: mục Thêm). */
   function mountCard() {
+    mountTopbar();
     var row = doc.getElementById('hmvQrHomeRow'), c = card();
     if (c && (!row || row.contains(c))) { mountShortcut(); return; }
     if (c && row) { row.appendChild(c); c.className = 'db-card db-home'; mountShortcut(); return; }
@@ -361,12 +494,21 @@
     }
     renderCard(); mountShortcut();
   }
+  function mountTopbar() {
+    if (doc.getElementById('dbTopBtn')) return;
+    var tools = doc.querySelector('.sidebar .nav-tools'); if (!tools) return;
+    var b = doc.createElement('button'); b.type = 'button'; b.id = 'dbTopBtn'; b.className = 'db-top'; b.setAttribute('data-view', 'dongBoCacMay');
+    b.setAttribute('aria-label', 'Đồng bộ các máy'); b.title = 'Dùng chung dữ liệu giữa máy tính, màn hình tương tác và điện thoại';
+    b.innerHTML = '<span aria-hidden="true">🔗</span>Đồng bộ các máy';
+    tools.insertBefore(b, tools.firstChild);
+    if (state && state.code) b.classList.add('db-top-on');
+  }
   function mountShortcut() {
     var c = card(), host = doc.getElementById('settings'), old = doc.getElementById('dongBoLoiTat');
     if (!c || !host || host.contains(c)) { if (old) old.remove(); return; }
     if (old) return;
     var s = doc.createElement('div'); s.id = 'dongBoLoiTat'; s.className = 'card db-card';
-    s.innerHTML = '<h3>🔗 Đồng bộ máy tính – điện thoại</h3><p class="db-sub">Mã QR ghép điện thoại nay nằm ở cuối <b>Trang chủ</b>, cạnh mã “Quét để trải nghiệm”.</p><div class="db-actions"><button class="btn color" data-db="goto">Mở thẻ Đồng bộ</button></div>';
+    s.innerHTML = '<h3>' + TITLE + '</h3><p class="db-sub">Dùng chung dữ liệu giữa máy tính, màn hình tương tác và điện thoại.</p><div class="db-actions"><button class="btn color" data-db="open">Mở Đồng bộ</button></div>';
     var title = host.querySelector(':scope > .page-title');
     if (title) title.insertAdjacentElement('afterend', s); else host.insertBefore(s, host.firstChild);
   }
@@ -379,6 +521,10 @@
   function install() {
     var go = function () {
       mountCard(); doc.addEventListener('click', onClick);
+      [0, 800, 2500].forEach(function (t) { win.setTimeout(mountTopbar, t); });
+      /* Mục menu mang data-view để bảng "Thêm" trên điện thoại tự liệt kê; bấm thì mở hộp, không chuyển trang. */
+      doc.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.sidebar [data-view="dongBoCacMay"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); openModal(); }, true);
+      (function wrapOpen(n) { var base = win.openView; if (typeof base !== 'function') { if (n > 0) win.setTimeout(function () { wrapOpen(n - 1); }, 300); return; } if (base.__dongBo) return; var w = function (id) { if (id === 'dongBoCacMay') { openModal(); return; } return base.apply(this, arguments); }; w.__dongBo = true; for (var k in base) w[k] = base[k]; win.openView = w; })(20);
       win.addEventListener('hmv-qr-home-ready', mountCard);
       var link = codeFromText(win.location.hash);
       if (link && /#ghep=/.test(win.location.hash)) { try { win.history.replaceState(null, '', win.location.pathname + win.location.search); } catch (e) {} }
@@ -395,6 +541,6 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go); else go();
   }
 
-  api.syncOnce = syncOnce; api.pair = pair; api.create = create; api.unpair = unpair; api.state = function () { return state; };
+  api.syncOnce = syncOnce; api.openModal = openModal; api.publishShort = publishShort; api.resolveShort = resolveShort; api.pair = pair; api.create = create; api.unpair = unpair; api.state = function () { return state; };
   return api;
 });
