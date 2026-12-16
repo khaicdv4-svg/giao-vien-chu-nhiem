@@ -1219,6 +1219,7 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 .db-short{font-size:clamp(34px,7vw,56px);font-weight:900;letter-spacing:3px;white-space:nowrap;text-align:center;color:#4c1d95;background:#f5f3ff;border:3px dashed #8b5cf6;border-radius:18px;padding:14px 8px;font-variant-numeric:tabular-nums}
 .db-short-input{font-size:clamp(30px,6vw,44px)!important;font-weight:800;letter-spacing:4px;text-align:center;height:auto!important;padding:12px!important;width:100%;font-variant-numeric:tabular-nums}
 .db-go{font-size:19px;min-height:54px;padding:0 34px}
+.db-take{border:2px solid #c4b5fd;border-radius:16px;padding:10px 14px 14px;background:#faf5ff;display:grid;gap:8px}
 .db-more{border:1px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#f8fafc}
 .db-more summary{cursor:pointer;font-weight:700;color:#475569}
 .db-more .db-qr{grid-template-columns:180px 1fr}

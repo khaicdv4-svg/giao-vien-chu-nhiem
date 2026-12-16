@@ -107,6 +107,16 @@ const vault = new Map(); let calls = 0;
       await p4.fill('#dbShortInput', shortCode); await p4.click('#dbModal [data-db="join-short"]');
       await p4.waitForFunction(() => /đã dùng/.test(document.querySelector('#dbModal [data-db-status]').textContent), null, { timeout: 15000 });
       assert.equal(await p4.evaluate(() => HmvDongBo.state()), null);
+      // 2.85b: máy ĐÃ ghép mở hộp vẫn thấy ngay ô nhập mã (thầy báo không thấy chỗ nhập)
+      await board.click('#dbModal [data-db="close"]'); await board.click('#dbTopBtn');
+      assert.equal(await board.locator('#dbModal #dbShortInput').count(), 1, 'máy đã ghép phải có ô nhập mã');
+      await board.click('#dbModal [data-db="give"]'); await board.waitForSelector('#dbShortCode', { timeout: 15000 });
+      assert.equal(await board.locator('#dbModal [data-db="take"]').count(), 1, 'màn hình mã phải có nút Nhập mã ở đây');
+      const again = (await board.locator('#dbShortCode').textContent()).trim();
+      await pc.click('#dbTopBtn'); await pc.fill('#dbModal #dbShortInput', again); await pc.screenshot({ path: '/tmp/db-o-nhap-da-ghep.png' });
+      await pc.click('#dbModal [data-db="join-short"]');
+      await pc.waitForFunction(() => /đã dùng chung/.test(document.querySelector('#dbModal [data-db-status]').textContent), null, { timeout: 15000 });
+      await pc.click('#dbModal [data-db="close"]');
       await board.context().close(); await p4.context().close();
     });
     await check('xung đột thật: máy khác ghi trước giữa chừng → máy này đọc lại, gộp rồi ghi, không mất dữ liệu', async () => {

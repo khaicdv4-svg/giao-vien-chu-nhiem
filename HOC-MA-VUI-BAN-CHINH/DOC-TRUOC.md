@@ -11,9 +11,10 @@
 - Lý do: thẻ Đồng bộ QR (2.70) nằm khuất cuối Trang chủ, ghi "máy tính – điện thoại", máy nhận phải quét QR hoặc gõ mã 26 ký tự. Màn hình tương tác không có camera nên khó dùng.
 - `app/dong-bo.js`: mục "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng menu trái (`#dbTopBtn`, `data-view="dongBoCacMay"`, nên bảng "Thêm" trên điện thoại tự có). Bấm mở hộp `#dbModal`: chọn "📤 Máy này đã có dữ liệu" (hiện mã 12 chữ số to, QR và nút chép link nằm trong "Cách khác") hoặc "📥 Máy này cần nhận dữ liệu" (ô nhập số to, bàn phím số; vẫn nhận mã dài/link trong "Có mã dài…").
 - Mã ngắn: không đổi máy chủ. Máy có dữ liệu ghi mã ghép 26 ký tự lên `hmv_dong_bo_ghi` dưới mã kho `SHA-256("hmv-ma-ngan-id:"+12 số)`, mã hóa AES-GCM bằng `SHA-256("hmv-ma-ngan-key:"+12 số)`, kèm hạn 30 phút. Máy nhận đọc, kiểm hạn, ghép, rồi ghi đè `v1:x` để mã chỉ dùng một lần.
+- 2.85b: ô nhập mã (`inputBlock`) hiện sẵn ở mọi màn của hộp: màn chọn máy, màn máy đã ghép (thầy báo máy đã ghép không thấy chỗ nhập), màn hiện mã có nút "📥 Nhập mã ở đây". Máy đã ghép nhập mã của kho khác thì chuyển sang kho đó (dữ liệu trên máy vẫn giữ và gộp lên).
 - Thẻ ở Trang chủ đổi tên "Đồng bộ các máy của thầy cô", hai nút lớn mở cùng hộp. Lối tắt trong Cài đặt mở hộp.
 - Kiểm thử: `kiem-thu/dong-bo-qr.cjs` 15/15 (thêm bài màn hình tương tác 1920 gõ 12 số, mã dùng xong bị xóa, mã sai/thiếu số). Chạy lại `xuat-nhap-du-lieu` 13/13, `luu-danh-sach` 11/11.
-- Bộ nhớ đệm offline: `hmv-ban-chinh-2.85-dong-bo-de-dung`.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.85b-dong-bo-o-nhap-ma`.
 
 ## Bản 2.84 – Xóa bộ câu hỏi có sẵn, Dọn Kho (16/12/2026)
 
