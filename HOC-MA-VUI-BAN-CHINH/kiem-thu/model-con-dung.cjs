@@ -8,7 +8,7 @@ const web = lay('app/ai-tren-web.js'), may = lay('ai-server.cjs');
 let loi = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) loi++; };
 ok('Bản web và bản trên máy dùng cùng danh sách model', JSON.stringify(web) === JSON.stringify(may));
 ok('Không còn model đã ngừng', Object.values(web).flat().every(m => !DA_NGUNG.includes(m)));
-ok('Giọng đọc còn model chính và model dự phòng', web.tts.length >= 2);
+ok('Giọng đọc: Flash Lite là chính, 3.8 Flash là dự phòng', web.tts.join() === 'gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts');
 // Chạy tệp AI của bản web với Gemini giả: mọi model đều báo 404 thì app đã thử những model nào.
 (async () => {
   const goi = [], kho = () => { const m = {}; return { getItem: k => m[k] || null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; };

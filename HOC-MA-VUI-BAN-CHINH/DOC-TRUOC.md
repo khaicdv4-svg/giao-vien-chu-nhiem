@@ -8,9 +8,9 @@
 
 ## Bản 2.86 – Bỏ model Gemini đã ngừng (25/12/2026)
 
-- `app/ai-tren-web.js`, `ai-server.cjs`: bỏ `gemini-3.1-flash-tts-preview` khỏi danh sách giọng đọc (Google ngừng 17/11/2026). Còn `gemini-3.8-flash-tts`, dự phòng `gemini-3.8-flash-lite-tts`. Model soạn câu hỏi (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) giữ nguyên vì chưa có ngày ngừng.
+- `app/ai-tren-web.js`, `ai-server.cjs`: bỏ `gemini-3.1-flash-tts-preview` khỏi danh sách giọng đọc (Google ngừng 17/11/2026). Theo thầy Khái chọn: giọng chính `gemini-3.8-flash-lite-tts`, dự phòng `gemini-3.8-flash-tts`. Model soạn câu hỏi (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) giữ nguyên vì chưa có ngày ngừng.
 - Kiểm thử: `kiem-thu/model-con-dung.cjs` 5/5 (Gemini giả). Phần máy chủ của `t-ai.cjs` (A1–A17) đạt; phần chạy trên trình duyệt chưa chạy được vì máy kiểm thử không có Chromium.
-- Bộ nhớ đệm offline: `hmv-ban-chinh-2.86-model-giong-doc`.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.86b-giong-flash-lite`.
 
 ## Bản 2.85 – Đồng bộ các máy dễ dùng: mã 12 chữ số (16/12/2026)
 

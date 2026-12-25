@@ -4,7 +4,8 @@ Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-V
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
 ## 2.86 (25/12/2026)
-- Bỏ một model giọng đọc của Gemini mà Google đã ngừng từ 17/11/2026 (gemini-3.1-flash-tts-preview). Model này chỉ là lựa chọn dự phòng cuối cùng, nên cách dùng app không thay đổi.
+- Bỏ một model giọng đọc của Gemini mà Google đã ngừng từ 17/11/2026 (gemini-3.1-flash-tts-preview). Model này chỉ là lựa chọn dự phòng cuối cùng.
+- Giọng đọc AI Gemini nay dùng Flash Lite (gemini-3.8-flash-lite-tts) làm chính, 3.8 Flash làm dự phòng.
 
 ## 2.85 (16/12/2026)
 - Mục mới "🔗 Đồng bộ các máy" ở nhóm nút dưới cùng menu bên trái (điện thoại: mục Thêm). Dùng chung kho câu hỏi, học sinh, điểm, các lớp giữa máy tính, màn hình tương tác, điện thoại.
