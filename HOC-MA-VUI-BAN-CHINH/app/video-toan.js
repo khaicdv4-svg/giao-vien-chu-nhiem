@@ -130,6 +130,9 @@ const audioCache = {}; // { [cacheKey]: { audioBuffer, timings, totalDuration, i
 
 let isPlaying = false;
 let isBusy = false;
+let dangTaoVideo = false;
+let dangChoGiong = false; // bấm Phát, đang chờ giọng AI (có thể tới một phút)
+let luotPhat = 0;
 let rafId = null;
 let idleRafId = null;
 let sharedAudioCtx = null;
@@ -198,6 +201,10 @@ const busyPercent = document.getElementById("busyPercent");
 
 const btnOpenApiModal = document.getElementById("btnOpenApiModal");
 const apiKeyStatusLabel = document.getElementById("apiKeyStatusLabel");
+const genIcon = document.getElementById("genIcon");
+const genLabel = document.getElementById("genLabel");
+const genNotice = document.getElementById("genNotice");
+const btnGenKey = document.getElementById("btnGenKey");
 const btnFull = document.getElementById("btnFull");
 const btnCallStudent = document.getElementById("btnCallStudent");
 const lopDangChon = document.getElementById("lopDangChon");
@@ -307,6 +314,10 @@ function showNotice(message, type = "info") {
   else if (type === "error") noticeBar.classList.add("bg-rose-50", "text-rose-900", "border-rose-200");
   else noticeBar.classList.add("bg-blue-50", "text-blue-900", "border-blue-200");
   noticeBar.textContent = message;
+  // Nhắc lại ngay dưới nút Tạo: trên điện thoại, dòng báo cạnh video nằm khuất phía trên.
+  genNotice.className = noticeBar.className + " mt-2";
+  genNotice.textContent = message;
+  btnGenKey.classList.toggle("hidden", !(type !== "success" && /API key|Khóa Gemini/i.test(message)));
 }
 
 function showBusy(icon, title, detail, stepLabel, pct) {
@@ -318,9 +329,16 @@ function showBusy(icon, title, detail, stepLabel, pct) {
   const clamped = Math.max(0, Math.min(100, Math.round(pct)));
   busyProgressBar.style.width = `${clamped}%`;
   busyPercent.textContent = `${clamped}%`;
+  if (dangTaoVideo) {
+    genIcon.textContent = "⏳";
+    genLabel.textContent = clamped < 60 ? "Đang đọc đề, soạn cảnh..." : "Đang tạo giọng đọc...";
+  }
 }
 
 function hideBusy() {
+  dangTaoVideo = false;
+  genIcon.textContent = "✨";
+  genLabel.textContent = "Tạo và phát video";
   busyOverlay.classList.add("hidden");
 }
 
@@ -1771,8 +1789,13 @@ function stopIdlePreview() {
   if (idleRafId) { cancelAnimationFrame(idleRafId); idleRafId = null; }
 }
 
+function cuonToiVideo() {
+  // Điện thoại: khung video nằm trên, nút Tạo nằm dưới, nên cuộn lên để thấy tiến độ.
+  if (window.innerWidth < 860) document.querySelector(".stage-column").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 async function handleGenerateVideo() {
-  if (isBusy) return;
+  if (isBusy && !dangChoGiong) return;
   unlockAudioContext();
 
   const text = problemInput.value.trim();
@@ -1804,7 +1827,13 @@ async function handleGenerateVideo() {
 
   isBusy = true;
   setControlsDisabled(true);
+  luotPhat += 1; // bỏ lượt Phát đang chờ giọng, nếu có
+  dangChoGiong = false;
+  dangTaoVideo = true;
   noticeBar.className = "hidden";
+  genNotice.className = "hidden";
+  btnGenKey.classList.add("hidden");
+  cuonToiVideo();
 
   try {
     showBusy("🧠", "Bước 1/2: Đang phân tích đề bài", "Đọc đề, chọn sơ đồ và chia cảnh...", "Gọi Gemini...", 35);
@@ -1868,13 +1897,25 @@ async function playVideo() {
   setControlsDisabled(true);
   setStatus(`Đang tạo giọng ${VOICE_CONFIG[selectedVoice].label}...`, "bg-blue-500", true);
 
+  const luot = ++luotPhat;
   let bundle;
+  if (!audioCache[getPlanCacheKey(currentPlan, selectedVoice)]) {
+    // Trong lúc chờ giọng, nút Tạo vẫn bấm được để làm đề khác.
+    dangChoGiong = true;
+    btnGenerate.disabled = false;
+    showBusy("🎙️", "Đang tạo giọng đọc", "Lần đầu hơi lâu, lần sau phát được ngay.", "Tạo giọng đọc...", 60);
+  }
   try {
     bundle = await getOrCreateAudioBundle(currentPlan, selectedVoice);
   } finally {
-    isBusy = false;
-    setControlsDisabled(false);
+    if (luot === luotPhat) {
+      dangChoGiong = false;
+      hideBusy();
+      isBusy = false;
+      setControlsDisabled(false);
+    }
   }
+  if (luot !== luotPhat) return;
 
   updateSceneBarUI(0, 0);
   isPlaying = true;
@@ -2249,6 +2290,7 @@ btnReplay.addEventListener("click", () => {
 });
 btnExport.addEventListener("click", exportMp4);
 
+btnGenKey.addEventListener("click", () => { if (CAU) CAU.moKetNoi(); });
 btnOpenApiModal.addEventListener("click", () => { if (CAU) CAU.moKetNoi(); });
 btnCallStudent.addEventListener("click", () => { if (CAU) CAU.goiHocSinh(); });
 

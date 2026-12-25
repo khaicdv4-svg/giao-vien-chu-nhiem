@@ -6,6 +6,12 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.87b – Nút Tạo của Video Toán (25/12/2026)
+
+- Thầy báo "bấm tạo chưa hoạt động". Dựng lại được hai trường hợp bấm mà không thấy gì: (1) màn hình hẹp, `#noticeBar` và `#busyOverlay` nằm ngoài vùng nhìn, phía trên nút; (2) bấm Phát trước, `playVideo` khóa mọi nút trong lúc chờ giọng AI mà không hiện tiến độ.
+- Sửa `video-toan.js`: `#genNotice`, `#btnGenKey` dưới nút Tạo, `cuonToiVideo()`, cờ `dangChoGiong` và số lượt `luotPhat` để bấm Tạo thì bỏ lượt Phát đang chờ.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.87b-video-toan-nut-tao`.
+
 ## Bản 2.87 – Video minh họa Toán (25/12/2026)
 
 - Gốc là một tệp HTML thầy Khái đưa. Tách thành `app/video-toan.html`, `video-toan.js`, `video-toan.css`, chạy trong iframe `#videoToanKhung` (chỉ tải khi mở mục lần đầu). `app/video-toan-cau.js` là cầu nối (`window.hmvVideoToanCau`): thêm nút menu, section `#videoToan`, bọc `openView` để dừng tiếng khi rời mục.
