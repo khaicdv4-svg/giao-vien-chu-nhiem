@@ -1270,3 +1270,7 @@ html body #games .rh-zones[data-n="5"] .rh-zone-name,html body #games .rh-zones[
 .btn.kho-danger:disabled{opacity:.5;cursor:not-allowed}
 .kho-dialog .kho-section{color:#1e293b;text-shadow:none;margin:14px 0 8px;font-size:16px}
 .kho-dialog .kho-section span{color:#64748b;font-weight:600}
+
+/* 2.87: mục Video Toán (video-toan-cau.js) */
+#videoToanKhung{display:block;width:100%;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:520px;border:0;border-radius:18px;background:#f1f5f9}
+html.hmv-m #videoToanKhung{height:calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:420px}
