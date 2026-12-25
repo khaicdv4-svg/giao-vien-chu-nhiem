@@ -96,6 +96,7 @@ const vault = new Map(); let calls = 0;
       assert.equal(await board.inputValue('#dbShortInput'), shortCode);
       await board.screenshot({ path: '/tmp/db-nhap-ma.png' });
       await board.click('#dbModal [data-db="join-short"]');
+      await board.click('#dbModal [data-way="both"]');
       await board.waitForFunction(() => HmvDongBo.state() && HmvDongBo.state().last, null, { timeout: 15000 });
       assert.ok((await sets(board)).some(s => s.id === 'bo-dong-bo'));
       assert.ok((await names(board)).includes('Trần Đồng Bộ'));
@@ -129,11 +130,13 @@ const vault = new Map(); let calls = 0;
       const blob = [...vault.values()][0].du_lieu; assert.match(blob, /^v1:[zp]:/);
       const plain = Buffer.from(blob.slice(5), 'base64').toString('latin1'); assert.doesNotMatch(plain, /Đồng Bộ|Tran|liền sau|bo-dong-bo/);
     });
-    await check('điện thoại: mở đường link trong QR → hỏi xác nhận → nhận đủ bộ câu hỏi và học sinh; link bị xóa khỏi thanh địa chỉ', async () => {
+    await check('điện thoại: mở đường link trong QR → hỏi chiều đồng bộ → nhận đủ bộ câu hỏi và học sinh; link bị xóa khỏi thanh địa chỉ', async () => {
       await phone.goto(url + '#ghep=' + code); await ready(phone);
+      await phone.click('#dbModal [data-way="both"]', { timeout: 15000 });
       await phone.waitForFunction(() => HmvDongBo.state() && HmvDongBo.state().last, null, { timeout: 15000 });
       assert.ok((await sets(phone)).some(s => s.id === 'bo-dong-bo'));
       assert.ok((await names(phone)).includes('Trần Đồng Bộ'));
+      await phone.click('#dbModal [data-db="close"]');
       assert.equal(await phone.evaluate(() => location.hash), '');
     });
     await check('điện thoại thêm câu hỏi và học sinh → máy tính bấm “Đồng bộ ngay” là thấy', async () => {
@@ -145,9 +148,11 @@ const vault = new Map(); let calls = 0;
       assert.ok((await names(pc)).includes('Lê Điện Thoại'));
       assert.ok(await pc.evaluate(() => window.questionBankSets.find(x => x.id === 'bo-dong-bo').questions.length === 2));
     });
-    await check('máy tính xóa bộ câu hỏi → điện thoại cũng mất bộ đó', async () => {
+    await check('máy tính xóa bộ câu hỏi → điện thoại hỏi lại, chọn xóa thì mất bộ đó', async () => {
       await pc.evaluate(() => new Promise(res => { const tx = audioDB.transaction('questionSets', 'readwrite'); tx.objectStore('questionSets').delete('bo-dong-bo'); tx.oncomplete = res; }));
       await pc.evaluate(() => HmvDongBo.syncOnce()); await phone.evaluate(() => HmvDongBo.syncOnce());
+      assert.ok((await sets(phone)).some(s => s.id === 'bo-dong-bo'), 'chưa hỏi thì chưa được xóa');
+      await phone.evaluate(() => HmvDongBo.decideHeld(['qs:bo-dong-bo']));
       assert.ok(!(await sets(phone)).some(s => s.id === 'bo-dong-bo'));
     });
     await check('hai máy sửa xen kẽ → gộp đủ, không mất thay đổi nào', async () => {

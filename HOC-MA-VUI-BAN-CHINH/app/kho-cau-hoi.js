@@ -356,12 +356,20 @@
       if (ids.indexOf(String(win.questionBankSelected)) >= 0) win.questionBankSelected = (keep[0] || {}).id || '';
     }
     function afterChange() { if (!sets().length && typeof win.questionBankLoad === 'function') { win.questionBankLoad(); win.setTimeout(refresh, 300); } else refresh(); }
+    function editedDemo(s) {
+      var src = catalog().filter(function (d) { return String(d.id) === String(s.id); })[0]; if (!src) return false;
+      var have = {}; (src.questions || []).forEach(function (q) { have[String(q.text || q.question || '')] = 1; });
+      return (s.questions || []).some(function (q) { return !have[String(q.text || q.question || '')]; });
+    }
     /* Bỏ khỏi Kho các bộ mẫu có trong danh sách đã xóa (ví dụ danh sách vừa đến từ máy khác qua đồng bộ). */
     function pruneHidden() {
       var hid = hiddenIds(); if (!hid.length) return Promise.resolve(0);
       var gone = sets().filter(function (s) { return isDemo(s) && hid.indexOf(String(s.id)) >= 0; }); if (!gone.length) return Promise.resolve(0);
+      /* 2.88: bộ mẫu thầy cô đã soạn thêm câu thì giữ lại thành bộ của thầy cô, không xóa theo máy khác. */
+      var kept = gone.filter(editedDemo).map(function (s) { var c = JSON.parse(JSON.stringify(s)); c.id = 'set-tu-' + s.id; c.name = (s.name || s.setTitle || 'Bộ câu hỏi') + ' (thầy cô đã sửa)'; c.setTitle = c.name; c.updatedAt = new Date().toISOString(); return c; }).filter(function (c) { return !byId(c.id); });
       dropFromMemory(gone.map(function (s) { return String(s.id); }));
-      return store() ? writeSets(gone, []).then(function () { return gone.length; }) : Promise.resolve(gone.length);
+      kept.forEach(function (c) { sets().push(c); });
+      return store() ? writeSets(gone, kept).then(function () { return gone.length; }) : Promise.resolve(gone.length);
     }
     /* Gọi sau khi đồng bộ / nhập tệp: xóa bộ mẫu mới bị ẩn, nạp lại bộ mẫu máy khác vừa khôi phục. */
     function syncHidden() {

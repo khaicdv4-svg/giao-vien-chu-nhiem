@@ -6,6 +6,17 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.88 – Đồng bộ an toàn (25/12/2026)
+
+- Lý do: một giáo viên quét mã đồng bộ xong thì mất hết câu hỏi tự soạn trên máy tính. Dựng lại được: `questionBankSaveAll` (index.html) `clear()` cả store rồi ghi lại `questionBankSets` trong bộ nhớ; tab cũ có danh sách cũ nên xóa mất bộ vừa nhận, `merge` hiểu là "đã xóa" và gửi đi. Chưa chắc là đúng ca của giáo viên đó.
+- `questionBankSaveAll`: so với `questionBankKnown` (JSON lúc đọc), chỉ `put` bộ đã đổi, chỉ `delete` bộ trang này đã bỏ.
+- `app/dong-bo.js`: `mergeMode` (both/pull/push) khi ghép qua `pairMode`; `state.held` giữ mục máy khác đã xóa (khóa khớp `GUARD`) tới khi `decideHeld`; `keepConflicts` giữ hai bản khi cùng sửa một bộ (mã `…-ban-<hash>`); bản sao ở IndexedDB mới `hmv-dong-bo-ban-sao` (15 bản "sua" + 15 bản "xoa/chieu"), không cất được thì không đồng bộ. Không đổi máy chủ, không đổi định dạng kho.
+- Sửa kèm: gửi lên bị lỗi mạng thì đặt `state.rev = 0` để lần sau đọc lại đủ và gửi lại (trước đây phần đó bị bỏ quên). Nhiều tab: `navigator.locks` và sự kiện `storage` để tab khác đọc lại dữ liệu.
+- `kho-cau-hoi.js`: `pruneHidden` giữ bộ mẫu đã soạn thêm câu thành bộ của thầy cô (`set-tu-mau-…`). Câu soạn thêm vào bộ mẫu vẫn chưa tự đồng bộ sang máy khác.
+- Chọn chiều chỉ áp dụng cho lần đó; sau đó các máy vẫn đồng bộ hai chiều như cũ.
+- Kiểm thử: `kiem-thu/dong-bo-an-toan.cjs` 11/11 (chạy với index.html cũ thì bài đầu báo mất bộ), `dong-bo-qr.cjs` 15/15. Máy chủ giả; chưa thử trên điện thoại thật.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.88-dong-bo-an-toan`.
+
 ## Bản 2.87b – Nút Tạo của Video Toán (25/12/2026)
 
 - Thầy báo "bấm tạo chưa hoạt động". Dựng lại được hai trường hợp bấm mà không thấy gì: (1) màn hình hẹp, `#noticeBar` và `#busyOverlay` nằm ngoài vùng nhìn, phía trên nút; (2) bấm Phát trước, `playVideo` khóa mọi nút trong lúc chờ giọng AI mà không hiện tiến độ.
