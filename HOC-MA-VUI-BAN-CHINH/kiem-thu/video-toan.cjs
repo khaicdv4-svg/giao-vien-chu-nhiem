@@ -13,7 +13,7 @@ function giongGia() { const sr = 24000, b = Buffer.alloc(sr * 6 * 2); for (let i
 (async () => {
   const opts = process.env.HMV_CHROME ? { executablePath: process.env.HMV_CHROME } : fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {};
   const browser = await chromium.launch(Object.assign({ env: Object.assign({}, process.env, { LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }), args: ['--autoplay-policy=no-user-gesture-required'] }, opts)); const errors = [], ngoai = [];
-  const S = { goi: [], ke: kichBan(), ttsLoi: false, mang: true };
+  const S = { treo: false, goi: [], ke: kichBan(), ttsLoi: false, mang: true };
   const mo = async (w, h, khoa, dt) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', acceptDownloads: true, isMobile: !!dt, hasTouch: !!dt });
     await ctx.route('**/*', async r => {
@@ -22,6 +22,7 @@ function giongGia() { const sr = 24000, b = Buffer.alloc(sr * 6 * 2); for (let i
         if (!S.mang) return r.abort();
         const than = JSON.parse(r.request().postData()), model = u.pathname.match(/models\/([^:]+)/)[1]; S.goi.push({ model, than, key: r.request().headers()['x-goog-api-key'], url: u.href });
         const cors = { 'Access-Control-Allow-Origin': '*' };
+        if (/tts/.test(model) && S.treo) return;
         if (/tts/.test(model)) return S.ttsLoi ? r.fulfill({ status: 429, headers: cors, json: { error: { status: 'RESOURCE_EXHAUSTED' } } }) : r.fulfill({ headers: cors, json: { candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: giongGia() } }] } }] } });
         return r.fulfill({ headers: cors, json: { candidates: [{ content: { parts: [{ text: JSON.stringify(S.ke) }] } }] } });
       }
@@ -111,6 +112,11 @@ function giongGia() { const sr = 24000, b = Buffer.alloc(sr * 6 * 2); for (let i
       fs.writeFileSync(path.join(ANH, `hinh-${k}-${c}.jpg`), Buffer.from(u.split(',')[1], 'base64'));
     }
   }
+  await check('Bấm Phát, giọng AI chưa về: hiện tiến độ, vẫn bấm Tạo được và ra đúng video mới', async () => {
+    await A.page.evaluate(() => openView('videoToan')); S.treo = true; await f.locator('#btnSampleGrade5').click(); await f.locator('#btnPlay').click(); await f.locator('#busyOverlay', { hasText: 'Đang tạo giọng đọc' }).waitFor();
+    assert.ok(await f.locator('#btnGenerate').isEnabled()); S.treo = false; S.ke = kichBan({ title: 'Đề sau', scenes: kichBan().scenes.map(s => Object.assign({}, s, { narration: s.narration + ' Tiếp.' })) });
+    assert.match(await tao(f, 'Đề làm sau.'), /Đã tạo xong video "Đề sau"/); assert.match(await f.locator('#genLabel').textContent(), /Tạo và phát/); assert.ok(await f.locator('#busyOverlay').isHidden());
+  });
   await A.ctx.close();
 
   const B = await mo(390, 844, false, true);
@@ -120,7 +126,9 @@ function giongGia() { const sr = 24000, b = Buffer.alloc(sr * 6 * 2); for (let i
     const tran = await B.page.evaluate(() => { const d = document.getElementById('videoToanKhung').contentDocument.documentElement; return [d.scrollWidth - d.clientWidth, document.documentElement.scrollWidth - innerWidth]; }); assert.deepEqual(tran.map(x => x > 1), [false, false], 'tràn ' + tran);
     await chup(B.page, 'dien-thoai');
     await g.locator('#btnPlay').click(); await g.locator('#playBtnLabel', { hasText: 'Tạm dừng' }).waitFor(); await g.locator('#btnPlay').click();
-    await g.locator('#problemInput').fill('Đề mới'); await g.locator('#btnGenerate').click(); await g.locator('#noticeBar', { hasText: 'Cần API key' }).waitFor();
+    await g.locator('#problemInput').fill('Đề mới'); await g.locator('#btnGenerate').scrollIntoViewIfNeeded(); await g.locator('#btnGenerate').click(); await g.locator('#genNotice', { hasText: 'Cần API key' }).waitFor();
+    const thay = await B.page.evaluate(() => { const w = document.getElementById('videoToanKhung').contentWindow; return ['genNotice', 'btnGenKey'].map(i => { const r = w.document.getElementById(i).getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top < w.innerHeight; }); }); assert.deepEqual(thay, [true, true], 'lời báo phải nằm trong màn hình');
+    await g.locator('#btnGenKey').click(); assert.ok(await B.page.locator('#troLyAI.active #taKey').isVisible());
   });
   await B.ctx.close();
   await check('Tệp trong bộ nhớ đệm offline đều có thật; mục Video Toán không gọi trang ngoài', () => {

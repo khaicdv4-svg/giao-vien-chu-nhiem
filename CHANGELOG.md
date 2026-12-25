@@ -3,6 +3,11 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.87b (25/12/2026)
+- Video Toán: bấm "Tạo và phát video" là thấy ngay phản hồi. Nút đổi thành "Đang đọc đề...", báo lỗi hiện ngay dưới nút. Trước đây trên điện thoại dòng báo nằm khuất phía trên.
+- Chưa có khóa hoặc khóa sai thì có nút "Mở Kết nối AI" ngay dưới nút Tạo.
+- Đang chờ giọng đọc sau khi bấm Phát vẫn bấm Tạo được. Trước đây nút Tạo bị khóa tới một phút mà không báo gì.
+
 ## 2.87 (25/12/2026)
 - Mục mới "🎬 Video Toán" ở menu bên trái, dưới Trợ lý AI (điện thoại: mục Thêm). Gõ đề toán có lời văn hoặc chụp ảnh đề, AI dựng video ngắn có sơ đồ tóm tắt và lời đọc. Mặc định không hiện đáp án.
 - Dùng chung API key và mô hình Gemini của app, không phải dán khóa lần nữa. Có 4 đề mẫu xem được khi chưa có key.
