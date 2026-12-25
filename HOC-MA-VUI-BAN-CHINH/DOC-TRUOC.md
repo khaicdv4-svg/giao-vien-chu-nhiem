@@ -6,6 +6,16 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.87 – Video minh họa Toán (25/12/2026)
+
+- Gốc là một tệp HTML thầy Khái đưa. Tách thành `app/video-toan.html`, `video-toan.js`, `video-toan.css`, chạy trong iframe `#videoToanKhung` (chỉ tải khi mở mục lần đầu). `app/video-toan-cau.js` là cầu nối (`window.hmvVideoToanCau`): thêm nút menu, section `#videoToan`, bọc `openView` để dừng tiếng khi rời mục.
+- AI: soạn kịch bản qua `hmvTroLyAI.generate` (tier quality), giọng qua `./api/ai/tts`; bỏ hẳn khóa và tên mô hình riêng của tệp gốc. Họ tên trong đề được `mask` rồi trả lại bằng tên gọi.
+- `chuanHoaKichBan` kiểm dữ liệu AI trả về: dạng đếm chỉ nhận 1–10 vật mỗi nhóm (tệp gốc cắt còn 12 nên sẽ vẽ sai số), dạng không hợp lệ chuyển sang tóm tắt chữ.
+- Kho: IndexedDB riêng `hmv-video-toan` (`video` theo lớp, `giong` là WAV theo giọng + lời đọc). Chưa nằm trong Xuất / Nhập dữ liệu, sao lưu ZIP và Đồng bộ các máy.
+- Chạy không cần trang ngoài: `video-toan.css` là Tailwind 3 đã đóng gói (thêm lớp Tailwind mới vào HTML/JS thì phải dựng lại tệp này), phông Baloo 2 (OFL), `vendor/mp4/mp4-muxer.mjs` (MIT, đã thêm ngoại lệ trong `.gitignore`).
+- Kiểm thử: `kiem-thu/video-toan.cjs` (Gemini giả). Trình duyệt kiểm thử trên Linux không có bộ mã hóa AAC nên phần tiếng của MP4 được giả lập; cần nghe thử tệp MP4 trên Chrome/Edge Windows.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.87-video-toan`.
+
 ## Bản 2.86 – Bỏ model Gemini đã ngừng (25/12/2026)
 
 - `app/ai-tren-web.js`, `ai-server.cjs`: bỏ `gemini-3.1-flash-tts-preview` khỏi danh sách giọng đọc (Google ngừng 17/11/2026). Theo thầy Khái chọn: giọng chính `gemini-3.8-flash-lite-tts`, dự phòng `gemini-3.8-flash-tts`. Model soạn câu hỏi (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) giữ nguyên vì chưa có ngày ngừng.

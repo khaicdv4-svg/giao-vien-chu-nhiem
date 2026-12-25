@@ -3,6 +3,13 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.87 (25/12/2026)
+- Mục mới "🎬 Video Toán" ở menu bên trái, dưới Trợ lý AI (điện thoại: mục Thêm). Gõ đề toán có lời văn hoặc chụp ảnh đề, AI dựng video ngắn có sơ đồ tóm tắt và lời đọc. Mặc định không hiện đáp án.
+- Dùng chung API key và mô hình Gemini của app, không phải dán khóa lần nữa. Có 4 đề mẫu xem được khi chưa có key.
+- Theo lớp đang chọn: AI soạn lời vừa sức khối lớp đó, video tạo xong tự lưu riêng cho từng lớp trên máy này. Mở lại không tốn lượt AI, mất mạng vẫn phát được.
+- Nút "⛶ Phóng to" để chiếu, nút "🎡 Gọi học sinh" mở vòng quay, nút "Tải MP4 cho PowerPoint" (dùng Chrome hoặc Edge trên máy tính).
+- Họ tên học sinh có trong danh sách lớp được che trước khi gửi AI. Ảnh đề thì app không che được, thầy cô tự che tên nếu có.
+
 ## 2.86 (25/12/2026)
 - Bỏ một model giọng đọc của Gemini mà Google đã ngừng từ 17/11/2026 (gemini-3.1-flash-tts-preview). Model này chỉ là lựa chọn dự phòng cuối cùng.
 - Giọng đọc AI Gemini nay dùng Flash Lite (gemini-3.8-flash-lite-tts) làm chính, 3.8 Flash làm dự phòng.
