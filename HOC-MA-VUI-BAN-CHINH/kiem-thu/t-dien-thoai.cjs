@@ -1,5 +1,5 @@
 // Kiểm thử bản 2.14: giao diện điện thoại (≤ 760 px). Điện thoại GIẢ LẬP (iPhone 390×844, Android 412×915); máy tính 1366×768 phải không đổi.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };
 const IPHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1', serviceWorkers: 'block' };

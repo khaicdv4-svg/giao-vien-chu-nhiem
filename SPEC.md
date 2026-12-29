@@ -40,6 +40,7 @@ Chỉ giữ một bản hợp nhất cho mỗi loại. Không tạo thêm nhiề
 9. Cài đặt và dữ liệu: sao lưu toàn bộ ra file JSON, khôi phục từ file đó.
 10. Trợ lý AI tạo câu hỏi: chỉ ở bản cài trên máy.
 11. Video Toán: AI dựng video tóm tắt đề toán có lời văn, dùng khóa Gemini của từng thầy cô (thầy Khái yêu cầu 25/12/2026).
+12. Đồng hồ: đếm ngược, đếm xuôi, nhạc nền và chuông tùy chọn (thầy Khái yêu cầu 29/12/2026).
 
 Đang làm hoặc dự kiến:
 - Ôn tập và Kiểm tra (bản nâng cấp): phiếu học tập, thẻ tương tác, làm bài, chấm, trả bài. Thí điểm lớp 4 trước.

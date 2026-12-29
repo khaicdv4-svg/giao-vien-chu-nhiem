@@ -1,7 +1,7 @@
 // Kiểm thử tên ứng dụng (bản 1.6 + 1.7): ảnh bìa bỏ dòng "Tổ chuyên môn Khối 4" và hậu tố "– ThayKhaiEdu";
 // bản 1.8 thêm nhãn "Ngày hội Chuyển đổi số 2026" ở góc phải ảnh bìa;
 // bản 1.7 thêm dòng phụ chữ viết tay dưới tên chính và khôi phục khối logo cột trái (HỌC MÀ VUI / ThayKhaiEdu).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const OUT = process.env.HMV_OUT || __dirname;

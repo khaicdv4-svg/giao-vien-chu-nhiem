@@ -1,7 +1,7 @@
 // Kiểm thử bản 1.9: cầu nối AI của máy chủ nội bộ + Trợ lý AI (tạo câu hỏi nhanh, AI rà soát, Trợ lý Sư phạm).
 // Chạy với Gemini GIẢ (qa/mock-gemini.cjs, cổng 8799) — không gọi Google, không dùng khóa thật.
 //   node mock-gemini.cjs &   HMV_GEMINI_BASE=http://127.0.0.1:8799 HMV_AI_DIR=<thư mục tạm> node server.cjs &   node t-ai.cjs
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/', PORT = Number(new URL(BASE).port), AI_DIR = process.env.HMV_AI_DIR || path.join(__dirname, 'ai-dir'), OLD = process.env.HMV_OLD_URL || '';
 const KEY = 'TESTKEY_abcdefghijklmnop9876';

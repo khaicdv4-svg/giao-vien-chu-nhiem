@@ -7,6 +7,9 @@
  *   (localStorage tk_workspace_…, tk_classmeta_…, tk_students, tk_scores, tk_questions). Ảnh học sinh không đồng bộ.
  * - Gộp theo từng mục: mục nào sửa sau thì thắng; xóa ở máy này thì máy kia cũng xóa. Lần đầu máy mới tham gia,
  *   dữ liệu trên kho được ưu tiên; mục chỉ có trên máy mới vẫn được gửi lên.
+ * - 2.88: máy khác xóa bộ câu hỏi hay lớp thì máy này vẫn giữ và hỏi thầy cô (state.held). Trước mỗi lần đồng bộ
+ *   xóa hoặc thay nội dung, app cất bản sao vào IndexedDB hmv-dong-bo-ban-sao (nút "Lấy lại dữ liệu cũ").
+ *   Khi ghép máy, thầy cô chọn chiều: gộp cả hai, lấy từ máy kia, hoặc đưa máy này sang.
  * - Mất mạng vẫn dùng bình thường; có mạng lại thì tự gửi phần thay đổi.
  * - Cấu hình máy chủ: ./cau-hinh-dong-bo.json { "supabaseUrl": "...", "supabaseAnonKey": "sb_publishable_…" }.
  *   Không có tệp: ẩn chức năng ghép, app chạy như cũ.
@@ -80,9 +83,70 @@
     }
     return { doc: out, apply: apply, push: push, tracked: nextTracked };
   }
+  /* ---------- 2.88: giữ dữ liệu khi đồng bộ (phần thuần) ---------- */
+  var GUARD = /^(qs:|ls:tk_(workspace|classmeta)_)/;
+  function parse(v) { try { return JSON.parse(v); } catch (e) { return null; } }
+  function sameSet(a, b) { a = parse(a) || {}; b = parse(b) || {}; return a.name === b.name && JSON.stringify(a.questions) === JSON.stringify(b.questions); }
+  /* Bản thứ hai của một bộ câu hỏi mà hai máy sửa khác nhau. Mã tính từ nội dung nên không nhân đôi khi chạy lại. */
+  function copySet(key, value, note) {
+    var s = parse(value); if (!s) return null;
+    s.id = String(s.id).replace(/-ban-[0-9a-z]+$/, '') + '-ban-' + hash(value);
+    s.name = (s.name || s.setTitle || 'Bộ câu hỏi') + ' (' + note + ')'; if (s.setTitle) s.setTitle = s.name;
+    return { k: 'qs:' + s.id, v: JSON.stringify(s) };
+  }
+  function finish(doc, local, push) {
+    var apply = [], tracked = {};
+    for (var k in doc) { var h = doc[k].v == null ? null : hash(doc[k].v); tracked[k] = { h: h, t: doc[k].t }; if (h !== (k in local ? hash(local[k]) : null)) apply.push(k); }
+    for (k in local) if (!(k in doc)) apply.push(k);
+    return { doc: doc, apply: apply, push: push, tracked: tracked };
+  }
+  /* Ghép theo chiều thầy cô chọn. mode: 'both' gộp cả hai, 'pull' máy này lấy theo kho chung, 'push' kho chung lấy theo máy này.
+   * joinClass(kho, máy): gộp hai bản của một lớp. */
+  function mergeMode(mode, local, remote, now, note, joinClass) {
+    var out = {}, k, push = false;
+    function put(k, v) { out[k] = { t: remote[k] ? Math.max(now, remote[k].t + 1) : now, v: v }; push = true; }
+    for (k in remote) out[k] = { t: remote[k].t, v: remote[k].v };
+    if (mode === 'push') {
+      for (k in local) if (!out[k] || out[k].v !== local[k]) put(k, local[k]);
+      for (k in remote) if (!(k in local) && remote[k].v != null && GUARD.test(k)) put(k, null);
+    } else if (mode === 'both') {
+      for (k in local) {
+        var r = out[k];
+        if (!r || r.v == null) { put(k, local[k]); continue; }
+        if (r.v === local[k]) continue;
+        if (k.indexOf('qs:') === 0) { if (!sameSet(r.v, local[k])) { var c = copySet(k, local[k], note); if (c && !(out[c.k] && out[c.k].v != null)) put(c.k, c.v); } }
+        else if (k.indexOf('ls:tk_workspace_') === 0 && joinClass) { var j = joinClass(r.v, local[k]); if (j && j !== r.v) put(k, j); }
+      }
+    }
+    var m = finish(out, local, push);
+    if (mode === 'pull') m.apply = m.apply.filter(function (k) { return out[k] || GUARD.test(k); });
+    return m;
+  }
+  /* Hai máy cùng sửa một bộ kể từ lần đồng bộ trước: giữ cả hai bản. */
+  function keepConflicts(m, local, tracked, remote, now) {
+    Object.keys(m.doc).forEach(function (k) {
+      if (k.indexOf('qs:') !== 0) return;
+      var mine = local[k], theirs = remote[k] && remote[k].v, seen = tracked[k];
+      if (mine == null || theirs == null || !seen || seen.h === null || hash(mine) === seen.h || hash(theirs) === seen.h || sameSet(mine, theirs)) return;
+      var lose = m.doc[k].v === mine ? theirs : mine, c = copySet(k, lose, 'bản sửa ở máy khác');
+      if (!c || (m.doc[c.k] && m.doc[c.k].v != null)) return;
+      m.doc[c.k] = { t: now, v: c.v }; m.tracked[c.k] = { h: hash(c.v), t: now }; m.apply.push(c.k); m.push = true;
+    });
+    return m;
+  }
+  function countItems(items) {
+    var r = { sets: 0, questions: 0, classes: 0, students: 0, names: [] };
+    Object.keys(items).forEach(function (k) {
+      var x = items[k] == null ? null : parse(items[k]); if (!x) return;
+      if (k.indexOf('qs:') === 0) { r.sets++; r.questions += (x.questions || []).length; r.names.push(x.name || x.setTitle || 'Bộ câu hỏi'); }
+      else if (k.indexOf('ls:tk_workspace_') === 0) { r.classes++; r.students += (x.students || []).length; r.names.push('Lớp ' + (x.classId || '')); }
+    });
+    return r;
+  }
+  function countText(r) { return r.sets + ' bộ câu hỏi (' + r.questions + ' câu) · ' + r.classes + ' lớp (' + r.students + ' học sinh)'; }
   function remoteFromTracked(tracked) { var r = {}; for (var k in tracked) r[k] = { t: tracked[k].t, h: tracked[k].h }; return r; }
 
-  var api = { toB32: toB32, fromB32: fromB32, prettyCode: prettyCode, hash: hash, merge: merge, remoteFromTracked: remoteFromTracked, install: install };
+  var api = { toB32: toB32, fromB32: fromB32, prettyCode: prettyCode, hash: hash, merge: merge, remoteFromTracked: remoteFromTracked, mergeMode: mergeMode, keepConflicts: keepConflicts, countItems: countItems, install: install };
   if (!win || !win.document) return api;
 
   /* ---------- Trình duyệt ---------- */
@@ -167,6 +231,56 @@
       tx.onerror = tx.onabort = function () { reject(tx.error || Error('Không ghi được kho câu hỏi.')); };
     });
   }
+  /* ---------- 2.88: bản sao trước khi đồng bộ đổi dữ liệu ---------- */
+  var SNAP_DB = 'hmv-dong-bo-ban-sao', SNAP_KEEP = 15;
+  function snapDb() { return new Promise(function (ok, no) { var q = win.indexedDB.open(SNAP_DB, 1); q.onupgradeneeded = function () { q.result.createObjectStore('ban', { keyPath: 'id' }); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }
+  function snapRun(mode, fn) {
+    return snapDb().then(function (d) { return new Promise(function (ok, no) { var tx = d.transaction('ban', mode), out = fn(tx.objectStore('ban')); tx.oncomplete = function () { d.close(); ok(out && out.result); }; tx.onerror = tx.onabort = function () { d.close(); no(tx.error || Error('lỗi lưu trữ')); }; }); });
+  }
+  function snapList() { return snapRun('readonly', function (s) { return s.getAll(); }).then(function (l) { return (l || []).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }); }
+  /* kind: 'xoa' (sắp xóa), 'sua' (sắp thay nội dung), 'chieu' (trước khi ghép theo chiều). Không cất được thì không đồng bộ. */
+  function snapSave(kind, items) {
+    if (!Object.keys(items).length) return Promise.resolve();
+    var now = new Date(), snap = { id: now.getTime() + '-' + Math.random().toString(36).slice(2, 7), at: now.toISOString(), kind: kind, items: items };
+    return snapRun('readwrite', function (s) { s.put(snap); }).then(snapList).then(function (l) {
+      var group = function (x) { return x.kind === 'sua'; }, old = l.filter(function (x) { return group(x) === group(snap); }).slice(SNAP_KEEP);
+      return old.length ? snapRun('readwrite', function (s) { old.forEach(function (x) { s.delete(x.id); }); }).catch(function () {}) : null;
+    }, function () { throw Error('Máy không đủ chỗ cất bản sao nên app chưa đồng bộ, để tránh mất dữ liệu. Hãy giải phóng bộ nhớ rồi thử lại.'); });
+  }
+  function pick(local, list) { var o = {}; list.forEach(function (k) { if (GUARD.test(k) && local[k] != null) o[k] = local[k]; }); return o; }
+  function demoNames() { try { return typeof defaultStudents !== 'undefined' ? defaultStudents : []; } catch (e) { return []; } } // eslint-disable-line no-undef
+  function joinClass(base, extra) {
+    var x = win.HmvXuatNhap, demo = {}, b = parse(extra); if (!x || !x.mergeWorkspace || !b || !Array.isArray(b.students)) return base;
+    demoNames().forEach(function (n) { demo[n] = 1; });
+    /* Máy này chỉ có 32 tên mẫu thì không trộn tên mẫu vào lớp thật; vẫn gộp câu hỏi. */
+    if (b.students.every(function (s) { return s && demo[s.name]; })) b.students = [];
+    var a = parse(base), r = x.mergeWorkspace(base, JSON.stringify(b), demoNames()), n = parse(r.value);
+    if (!a || !n || (r.added === 0 && JSON.stringify(a.questions || []) === JSON.stringify(n.questions || []) && JSON.stringify(a.scores || []) === JSON.stringify(n.scores || []))) return base;
+    return r.value;
+  }
+  /* Mỗi lúc chỉ một trang được đồng bộ, kể cả khi mở app ở nhiều tab. */
+  function locked(fn) { return win.navigator.locks && win.navigator.locks.request ? win.navigator.locks.request('hmv-dong-bo', fn) : fn(); }
+  function heldKeys() { return Object.keys(state && state.held || {}); }
+  function restoreSnap(id) {
+    return locked(function () {
+      return snapRun('readonly', function (s) { return s.get(id); }).then(function (snap) {
+        if (!snap) throw Error('Không tìm thấy bản sao này.');
+        return readLocal().then(function (local) {
+          var docItems = {}, n = 0;
+          Object.keys(snap.items).forEach(function (k) {
+            var v = snap.items[k];
+            if (local[k] === v) return;
+            if (local[k] == null) docItems[k] = { v: v };
+            else if (k.indexOf('qs:') === 0) { if (sameSet(local[k], v)) return; var c = copySet(k, v, 'bản cũ ' + new Date(snap.at).toLocaleDateString('vi-VN')); if (!c || local[c.k] != null) return; docItems[c.k] = { v: c.v }; }
+            else if (k.indexOf('ls:tk_workspace_') === 0) { var j = joinClass(local[k], v); if (j === local[k]) return; docItems[k] = { v: j }; }
+            else return;
+            n++;
+          });
+          return applyLocal(docItems, Object.keys(docItems)).then(function (res) { refreshUi(res); return n; });
+        });
+      });
+    });
+  }
   function activeWorkspaceKey() {
     try { var w = JSON.parse(win.localStorage.getItem('tk_active_workspace') || 'null'); if (w && w.userId) return 'tk_workspace_' + encodeURIComponent(w.userId) + '_' + encodeURIComponent(w.schoolYearId) + '_' + encodeURIComponent(w.classId); } catch (e) {}
     return '';
@@ -199,7 +313,10 @@
   function syncOnce(reason) {
     if (!state || !state.code) return Promise.resolve(false);
     if (busy) return busy;
-    busy = (function run(attempt, full) {
+    busy = locked(function () { return (function run(attempt, full) {
+      /* Tab khác có thể vừa đồng bộ: lấy lại trạng thái mới nhất. */
+      var fromDisk = loadState(); if (!fromDisk || !fromDisk.code) { state = null; return Promise.resolve(false); }
+      if (state && fromDisk.code !== state.code) keys = null; state = fromDisk;
       return loadConfig().then(function (c) {
         if (!c) throw Error('App chưa có cấu hình máy chủ đồng bộ.');
         if (win.navigator && win.navigator.onLine === false) throw Error('offline');
@@ -212,9 +329,20 @@
         if (!row && !state.creating) throw Error(state.fresh ? 'Không tìm thấy kho đồng bộ với mã này. Kiểm tra lại mã.' : 'Kho đồng bộ không còn trên máy chủ. Hãy tạo mã ghép mới.');
         var remoteP = !row ? Promise.resolve({}) : row.du_lieu == null ? Promise.resolve(remoteFromTracked(state.tracked)) : decrypt(row.du_lieu).then(function (d) { return d && d.items || {}; });
         return remoteP.then(function (remote) {
-          var m = merge(local, state.tracked, remote, Date.now(), !!state.fresh);
-          return applyLocal(m.doc, m.apply).then(function (res) {
-            state.tracked = m.tracked; state.fresh = false; state.rev = remoteRev;
+          var now = Date.now(), held = state.held || {}, seenLocal = {}, tracked = state.tracked || {}, k;
+          /* Mục máy khác đã xóa mà thầy cô chưa quyết định: coi như không có trên máy này, để không gửi ngược lên. */
+          for (k in held) if (!(k in local)) delete held[k];
+          for (k in local) if (!held[k]) seenLocal[k] = local[k];
+          var m = keepConflicts(merge(seenLocal, tracked, remote, now, !!state.fresh), seenLocal, tracked, remote, now), added = 0;
+          m.apply = m.apply.filter(function (k) {
+            if (m.doc[k].v != null) { delete held[k]; return true; }
+            if (local[k] == null || !GUARD.test(k)) return true;
+            held[k] = 1; added++; return false;
+          });
+          return snapSave('sua', pick(local, m.apply.filter(function (k) { return k.indexOf('qs:') === 0 || changedBoth(k, local, tracked); }))).then(function () { return applyLocal(m.doc, m.apply); }).then(function (res) {
+            state.tracked = m.tracked; state.fresh = false; state.held = held; res.held = added;
+            /* Chưa gửi xong thì lần sau phải đọc lại đủ, nếu không phần chưa gửi sẽ bị bỏ quên. */
+            state.rev = m.push ? 0 : remoteRev; saveState();
             if (!m.push && row) return res;
             return encrypt({ v: 1, items: m.doc, by: navigatorName(), at: new Date().toISOString() }).then(function (blob) {
               if (blob.length > MAX_BLOB) throw Error('Dữ liệu quá lớn để đồng bộ (trên 7 MB). Hãy bớt hình ảnh trong câu hỏi.');
@@ -230,15 +358,78 @@
         state.last = new Date().toISOString(); state.err = ''; saveState();
         setStatus('Đã đồng bộ lúc ' + timeText(state.last), 'ok');
         if (res.ls.length || res.qs) { refreshUi(res); if (reason !== 'silent') toast('Đã nhận dữ liệu mới từ máy khác.'); }
-        renderCard(); return true;
+        renderCard(); renderHeldBar(); return true;
       }).catch(function (e) {
         if (e && (e.conflict || e.message === 'need-full') && attempt < 2) return run(attempt + 1, true);
         saveState();
         var msg = e && e.message === 'offline' ? 'Đang mất mạng. Dữ liệu vẫn lưu trên máy, có mạng sẽ tự đồng bộ.' : (e && e.name === 'AbortError' ? 'Máy chủ phản hồi chậm, sẽ thử lại.' : (e && e.message) || 'Chưa đồng bộ được.');
         setStatus(msg, e && e.message === 'offline' ? '' : 'bad'); return false;
       });
-    })(0).finally(function () { busy = null; });
+    })(0); }).finally(function () { busy = null; });
     return busy;
+  }
+  function changedBoth(k, local, tracked) { return local[k] != null && tracked[k] && tracked[k].h !== hash(local[k]); }
+
+  /* ---------- 2.88: xem trước và ghép theo chiều ---------- */
+  function readRemote(k) {
+    return rpc('hmv_dong_bo_doc', { p_id: k.id, p_rev: 0 }).then(function (rows) {
+      var row = Array.isArray(rows) ? rows[0] : null; if (!row) throw Error('Không tìm thấy kho đồng bộ với mã này. Kiểm tra lại mã.');
+      return decrypt(row.du_lieu, k.key).then(function (d) { return { rev: Number(row.rev), items: d && d.items || {}, by: d && d.by || '', at: d && d.at || '' }; });
+    });
+  }
+  function online() { return loadConfig().then(function (c) { if (!c) throw Error('App chưa có cấu hình máy chủ đồng bộ.'); if (win.navigator && win.navigator.onLine === false) throw Error('Máy này đang mất mạng. Hãy kết nối mạng rồi thử lại.'); }); }
+  function values(items) { var o = {}; for (var k in items) if (items[k].v != null) o[k] = items[k].v; return o; }
+  function preview(code) {
+    return online().then(function () { return deriveKeys(code); }).then(function (k) { return Promise.all([readLocal(), readRemote(k)]); }).then(function (r) {
+      return { here: countItems(r[0]), there: countItems(values(r[1].items)), by: r[1].by };
+    });
+  }
+  function pairMode(code, mode) {
+    var raw = fromB32(code); if (!raw) return Promise.reject(Error('Mã ghép không đúng. Mã có 26 ký tự chữ và số.'));
+    var clean = toB32(raw);
+    if (mode === 'both' && state && state.code === clean) return syncOnce('silent').then(function (ok) { if (!ok) throw Error(status.text || 'Chưa đồng bộ được.'); return true; });
+    return locked(function () { return online().then(function () { return deriveKeys(clean); }).then(function run(k, attempt) {
+      attempt = attempt || 0;
+      return Promise.all([readLocal(), readRemote(k)]).then(function (r) {
+        var local = r[0], remote = r[1], m = mergeMode(mode, local, remote.items, Date.now(), 'bản trên ' + navigatorName(), joinClass);
+        var all = pick(local, Object.keys(local));
+        var send = function () { return !m.push ? remote.rev : encrypt({ v: 1, items: m.doc, by: navigatorName(), at: new Date().toISOString() }, k.key).then(function (blob) {
+          if (blob.length > MAX_BLOB) throw Error('Dữ liệu quá lớn để đồng bộ (trên 7 MB). Hãy bớt hình ảnh trong câu hỏi.');
+          return rpc('hmv_dong_bo_ghi', { p_id: k.id, p_rev: remote.rev, p_du_lieu: blob }).then(Number);
+        }); };
+        /* Cất bản sao trước, gửi lên sau, cuối cùng mới đổi dữ liệu trên máy: hỏng ở đâu cũng không mất. */
+        return snapSave('chieu', all).then(function () { return send(); }).then(function (rev) {
+          if (rev < 0) { if (attempt < 2) return run(k, attempt + 1); throw Error('Máy khác đang gửi dữ liệu. Chờ vài giây rồi thử lại.'); }
+          return applyLocal(fill(m), m.apply).then(function (res) {
+            keys = k; state = { code: clean, rev: rev, tracked: m.tracked, fresh: false, creating: false, held: {}, last: new Date().toISOString(), since: new Date().toISOString() };
+            saveState(); setStatus('Đã đồng bộ lúc ' + timeText(state.last), 'ok');
+            pickClass(m.doc); refreshUi(res); startLoop(); renderCard(); renderHeldBar(); return true;
+          });
+        });
+      });
+    }); });
+  }
+  function fill(m) { var o = {}; m.apply.forEach(function (k) { o[k] = m.doc[k] || { v: null }; }); return o; }
+  /* Lớp đang mở không có trong dữ liệu vừa nhận: mở một lớp có dữ liệu rồi tải lại trang. */
+  function pickClass(docItems) {
+    var wk = activeWorkspaceKey(); if (!wk || win.localStorage.getItem(wk) !== null) return;
+    var first = Object.keys(docItems).filter(function (k) { return k.indexOf('ls:tk_workspace_') === 0 && docItems[k].v != null; }).map(function (k) { return parse(docItems[k].v); }).filter(function (x) { return x && x.classId; })[0];
+    if (!first) return;
+    win.localStorage.setItem('tk_active_workspace', JSON.stringify({ userId: first.userId, schoolYearId: first.schoolYearId, gradeId: first.gradeId, classId: first.classId }));
+    win.setTimeout(function () { win.location.reload(); }, 1500);
+  }
+  function decideHeld(dropKeys) {
+    return locked(function () {
+      state = loadState() || state;
+      return readLocal().then(function (local) {
+        var drop = dropKeys.filter(function (k) { return state.held[k] && local[k] != null; }), docItems = {};
+        drop.forEach(function (k) { docItems[k] = { v: null }; });
+        return snapSave('xoa', pick(local, drop)).then(function () { return applyLocal(docItems, drop); }).then(function (res) {
+          /* Mục giữ lại: bỏ khỏi danh sách chờ, vòng đồng bộ kế tiếp thấy là "mới" nên gửi lại sang máy kia. */
+          state.held = {}; saveState(); if (drop.length) refreshUi(res);
+        });
+      });
+    }).then(function () { renderHeldBar(); return syncOnce('silent'); });
   }
   function navigatorName() { var ua = (win.navigator && win.navigator.userAgent) || ''; return /iPhone|iPad|Android|Mobile/i.test(ua) ? 'điện thoại' : 'máy tính'; }
 
@@ -261,7 +452,7 @@
     });
   }
   function create() { var raw = win.crypto.getRandomValues(new Uint8Array(16)); return pair(toB32(raw), true); }
-  function unpair() { if (timer) win.clearInterval(timer); timer = 0; state = null; keys = null; saveState(); setStatus('', ''); renderCard(); }
+  function unpair() { if (timer) win.clearInterval(timer); timer = 0; state = null; keys = null; saveState(); setStatus('', ''); renderCard(); renderHeldBar(); }
   function linkFor(code) { return win.location.origin + win.location.pathname + '#ghep=' + code; }
 
   /* ---------- Giao diện: thẻ ở cuối Trang chủ ---------- */
@@ -370,11 +561,65 @@
   function codeFromText(text) { var m = /#ghep=([A-Za-z2-7]{26})/.exec(String(text || '')); var c = m ? m[1] : String(text || ''); return fromB32(c) ? c : ''; }
   function confirmJoin(code) {
     if (state && state.code === toB32(fromB32(code))) { toast('Máy này đã ghép với kho này rồi.'); return; }
-    var msg = 'Ghép máy này với kho đồng bộ?\n\nKho câu hỏi, danh sách học sinh và điểm sẽ được lấy từ kho chung. Những gì chỉ có trên máy này vẫn được giữ và gửi lên.' + (state && state.code ? '\n\nMáy này đang ghép với một kho khác; kho cũ sẽ ngừng đồng bộ.' : '');
-    if (!win.confirm(msg)) return;
-    goToCard();
-    setStatus('Đang ghép…', 'busy');
-    pair(code, false).then(function () { toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.'); }).catch(function (e) { setStatus(e.message, 'bad'); toast(e.message); });
+    openModal('take'); setStatus('Đang xem dữ liệu hai máy…', 'busy'); choose(code, null);
+  }
+
+  /* ---------- 2.88: các màn chọn chiều, chờ quyết định xóa, lấy lại dữ liệu cũ ---------- */
+  var choice = null, OWN_VIEW = { choose: 1, held: 1, old: 1 };
+  function choose(code, burn) {
+    return preview(code).then(function (p) {
+      setStatus('', ''); choice = { code: code, burn: burn, p: p };
+      if (!modal()) openModal('take'); modal().hidden = false; modalView = 'choose'; renderModal(true);
+    }).catch(function (e) { setStatus(e.message, 'bad'); toast(e.message); });
+  }
+  function chooseHtml() {
+    var p = choice.p, me = navigatorName(), it = p.by && p.by !== me ? p.by : 'máy kia', here = it === 'máy kia' ? 'máy này' : me;
+    var paired = !!(state && state.code && state.code === choice.code), other = !!(state && state.code && !paired);
+    return '<p class="db-lead">Thầy cô muốn đồng bộ thế nào?</p>'
+      + '<div class="db-two"><div><b>Máy này (' + me + ')</b>' + countText(p.here) + '</div><div><b>' + (paired ? 'Dữ liệu chung' : 'Máy kia' + (p.by ? ' (' + esc(p.by) + ')' : '')) + '</b>' + countText(p.there) + '</div></div>'
+      + '<div class="db-ways"><button class="btn color" data-db="way" data-way="both">⇄ Đồng bộ tất cả, không mất gì (nên dùng)<small>Gộp câu hỏi, lớp của cả hai máy. Bộ nào hai máy khác nhau thì giữ cả hai bản.</small></button>'
+      + '<button class="btn soft" data-db="way" data-way="pull">📥 Từ ' + it + ' sang ' + here + '<small>Máy này sẽ giống máy kia.</small></button>'
+      + '<button class="btn soft" data-db="way" data-way="push">📤 Từ ' + here + ' sang ' + it + '<small>Máy kia sẽ giống máy này. Máy kia hỏi lại trước khi bỏ bộ câu hỏi.</small></button></div>'
+      + (other ? '<p class="db-warn">Máy này đang ghép với nhóm máy khác; nhóm cũ sẽ ngừng đồng bộ trên máy này.</p>' : '')
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>'
+      + '<p class="db-sub">Trước khi làm, app cất một bản sao dữ liệu của máy này. Sau đó các máy tự khớp nhau, câu mới ở máy nào cũng sang máy kia.</p>';
+  }
+  function runWay(way) {
+    var c = choice; if (!c || c.running) return;
+    var from = way === 'pull' ? c.p.there : c.p.here, to = way === 'pull' ? c.p.here : c.p.there, where = way === 'pull' ? 'máy này' : 'máy kia';
+    if (way !== 'both' && (to.sets || to.classes) && !win.confirm('Dữ liệu trên ' + where + ' sẽ được thay.\n\n• ' + where.charAt(0).toUpperCase() + where.slice(1) + ' đang có: ' + countText(to) + '\n• Thay bằng: ' + countText(from) + (from.sets < to.sets ? '\n\nCHÚ Ý: bên thay có ít bộ câu hỏi hơn.' : '') + '\n\nKhông chắc thì bấm Hủy rồi chọn "Đồng bộ tất cả".')) return;
+    c.running = true; setStatus('Đang đồng bộ…', 'busy');
+    pairMode(c.code, way).then(function () {
+      if (c.burn) c.burn(); choice = null;
+      status = { text: 'Xong! Máy này đã nhận dữ liệu và sẽ tự đồng bộ.', tone: 'ok' };
+      modalView = 'on'; renderCard(); toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.');
+    }).catch(function (e) { c.running = false; setStatus(e.message, 'bad'); });
+  }
+  var lists = { held: [], old: [] };
+  function openHeld() {
+    readLocal().then(function (local) {
+      lists.held = heldKeys().filter(function (k) { return local[k] != null; }).map(function (k) { var o = {}; o[k] = local[k]; return { k: k, c: countItems(o) }; });
+      openModal(lists.held.length ? 'held' : '');
+    }).catch(function (e) { toast(e.message); });
+  }
+  function heldHtml() {
+    return '<p class="db-lead">Máy khác đã xóa các mục dưới đây. <b>Máy này vẫn còn giữ.</b> Thầy cô muốn làm gì?</p><div class="db-list">'
+      + lists.held.map(function (x) { return '<label><input type="checkbox" data-held="' + esc(x.k) + '"><span><b>' + esc(x.c.names[0] || 'Thông tin lớp') + '</b>' + (x.c.sets ? x.c.questions + ' câu' : x.c.students + ' học sinh') + '</span></label>'; }).join('')
+      + '</div><div class="db-actions"><button class="btn color" data-db="held-keep">Giữ lại tất cả</button><button class="btn soft db-stop" data-db="held-drop">Xóa các mục đã đánh dấu</button></div>'
+      + '<p class="db-sub">Mục giữ lại sẽ hiện lại ở máy kia. Mục đã xóa vẫn lấy lại được trong "Lấy lại dữ liệu cũ".</p>';
+  }
+  function openOld() { snapList().catch(function () { return []; }).then(function (l) { lists.old = l; openModal('old'); }); }
+  function oldHtml() {
+    var why = { xoa: 'Trước khi xóa theo máy khác', sua: 'Trước khi nhận bản sửa từ máy khác', chieu: 'Trước khi ghép máy' };
+    return '<p class="db-lead">Mỗi lần đồng bộ sắp thay hoặc xóa dữ liệu, app cất một bản sao trên máy này. Bấm <b>Lấy lại</b> để thêm dữ liệu cũ vào, không xóa gì đang có.</p>'
+      + (lists.old.length ? '<div class="db-list">' + lists.old.map(function (s) { var c = countItems(s.items); return '<div><span><b>' + timeText(s.at) + '</b>' + why[s.kind] + ': ' + countText(c) + '<br>' + esc(c.names.slice(0, 4).join(', ')) + (c.names.length > 4 ? '…' : '') + '</span><button class="btn soft" data-db="old-get" data-id="' + esc(s.id) + '">Lấy lại</button></div>'; }).join('') + '</div>' : '<p class="db-sub">Máy này chưa có bản sao nào.</p>')
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>';
+  }
+  function renderHeldBar() {
+    var b = doc.getElementById('dbHeldBar'), n = heldKeys().length;
+    if (!n || (win.classroomGame && win.classroomGame.started)) { if (b) b.remove(); return; } /* không che trò chơi đang chiếu */
+    if (!b) { b = doc.createElement('div'); b.id = 'dbHeldBar'; b.className = 'db-held-bar'; b.setAttribute('role', 'status'); doc.body.appendChild(b); }
+    b.innerHTML = '<span>Máy khác đã xóa ' + n + ' mục. Máy này vẫn giữ.</span><button class="btn color" data-db="held">Xem và chọn</button>';
   }
 
   /* ---------- Hộp "Đồng bộ các máy" (2.85): mở từ nút trên thanh trên cùng, thẻ Trang chủ, Cài đặt ---------- */
@@ -388,7 +633,7 @@
       doc.body.appendChild(m);
     }
     modalView = view || (state && state.code ? 'on' : 'start');
-    m.hidden = false; renderModal();
+    m.hidden = false; renderModal(true);
     if (modalView === 'give') startGive();
     if (modalView === 'take') win.setTimeout(function () { var i = doc.getElementById('dbShortInput'); if (i) i.focus(); }, 60);
   }
@@ -400,15 +645,21 @@
       give = { code: r.code, het: r.het, of: state.code }; renderModal();
     }).catch(function (e) { give = { err: (e && e.message) || 'Chưa tạo được mã.' }; renderModal(); });
   }
-  function renderModal() {
+  function renderModal(own) {
     var m = modal(); if (!m || m.hidden || !modalView) return;
+    /* Màn đang có ô đánh dấu, nút chọn: vòng đồng bộ nền không vẽ lại. */
+    if (OWN_VIEW[modalView] && !own) return;
     var head = '<section class="db-box"><header><b>🔗 Đồng bộ các máy</b><button class="btn soft" data-db="close">Đóng</button></header>', body = '';
     if (!cfg) body = '<p class="db-sub">App chưa có cấu hình máy chủ đồng bộ nên chức năng đang tắt.</p>';
+    else if (modalView === 'choose' && choice) body = chooseHtml();
+    else if (modalView === 'held') body = heldHtml();
+    else if (modalView === 'old') body = oldHtml();
     else if (modalView === 'start') body = '<p class="db-lead">Thầy cô đang đứng ở máy nào?</p>'
       + '<div class="db-big2"><button class="btn color" data-db="give">📤 Máy này đã có dữ liệu<small>Ví dụ: máy tính ở nhà. Bấm để lấy mã.</small></button>'
       + '<button class="btn soft" data-db="take">📥 Máy này cần nhận dữ liệu<small>Ví dụ: màn hình tương tác trên lớp. Bấm để nhập mã.</small></button></div>'
       + '<p class="db-sub">Làm một lần cho mỗi máy. Sau đó các máy tự khớp nhau mỗi 30 giây khi có mạng.</p>'
       + inputBlock('Đã có mã 12 chữ số từ máy kia? Gõ luôn vào đây:')
+      + OLD_BTN
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>';
     else if (modalView === 'give') {
       if (!give || give.loading) body = '<p class="db-lead">Đang tạo mã…</p>';
@@ -427,7 +678,7 @@
       + '<details class="db-more"><summary>Có mã dài 26 ký tự hoặc muốn quét QR?</summary><label class="db-code">Mã dài hoặc đường link<input class="input" id="dbCodeInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" autocomplete="off" autocapitalize="characters"></label><div class="db-actions"><button class="btn soft" data-db="join">Ghép bằng mã dài</button><button class="btn soft" data-db="scan">📷 Quét mã QR</button></div></details>';
     else body = '<p class="db-lead"><span class="db-on">Đang bật</span> Máy này đang dùng chung dữ liệu với các máy đã ghép.</p>'
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
-      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button></div>'
+      + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="direction">⇄ Chọn chiều đồng bộ</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft" data-db="old">↶ Lấy lại dữ liệu cũ</button></div>'
       + inputBlock('📥 Nhận dữ liệu từ máy khác: gõ mã 12 chữ số đang hiện trên máy kia')
       + '<div class="db-actions"><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
     var keep = doc.getElementById('dbShortInput'), typed = keep ? keep.value : '';
@@ -440,6 +691,7 @@
     }
     var slot = doc.getElementById('dbQrSlot'); if (slot && state && state.code) slot.insertBefore(qrBlock(state.code), slot.firstChild);
   }
+  var OLD_BTN = '<div class="db-actions"><button class="btn soft" data-db="old">↶ Lấy lại dữ liệu cũ</button></div>';
   function inputBlock(label) {
     return '<div class="db-take"><p class="db-lead">' + label + '</p>'
       + '<input class="input db-short-input" id="dbShortInput" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000" aria-label="Mã 12 chữ số">'
@@ -453,12 +705,8 @@
   }
   function joinCode(code, burn) {
     if (state && state.code === toB32(fromB32(code))) { setStatus('Máy này đã dùng chung dữ liệu với máy kia rồi.', 'ok'); if (burn) burn(); return Promise.resolve(); }
-    setStatus('Đang nhận dữ liệu…', 'busy');
-    return pair(code, false).then(function () {
-      if (burn) burn();
-      status = { text: 'Xong! Máy này đã nhận dữ liệu và sẽ tự đồng bộ.', tone: 'ok' };
-      modalView = 'on'; renderCard(); toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.');
-    }).catch(function (e) { setStatus(e.message, 'bad'); });
+    setStatus('Đang xem dữ liệu hai máy…', 'busy');
+    return choose(code, burn);
   }
   function copyLink() {
     var link = state && state.code ? linkFor(state.code) : ''; if (!link) return;
@@ -481,7 +729,18 @@
     else if (a === 'join') { var v = (doc.getElementById('dbCodeInput') || {}).value || ''; var c = codeFromText(v); if (!c) { setStatus('Mã ghép không đúng. Mã có 26 ký tự chữ và số.', 'bad'); return; } joinCode(c, null); }
     else if (a === 'scan') { closeModal(); scan(); }
     else if (a === 'goto') goToCard();
-    else if (a === 'now') syncOnce();
+    else if (a === 'now') { setStatus('Đang đồng bộ…', 'busy'); syncOnce(); }
+    else if (a === 'direction') { setStatus('Đang xem dữ liệu hai máy…', 'busy'); choose(state.code, null); }
+    else if (a === 'way') runWay(b.dataset.way);
+    else if (a === 'held') openHeld();
+    else if (a === 'held-keep') { closeModal(); decideHeld([]).then(function () { toast('Đã giữ lại. Dữ liệu sẽ hiện lại ở máy kia.'); }).catch(function (e) { toast(e.message); }); }
+    else if (a === 'held-drop') {
+      var marked = Array.prototype.map.call(doc.querySelectorAll('#dbModal [data-held]:checked'), function (x) { return x.dataset.held; });
+      if (!marked.length) { toast('Đánh dấu mục muốn xóa trước.'); return; }
+      closeModal(); decideHeld(marked).then(function () { toast('Đã xóa ' + marked.length + ' mục. Mục còn lại được giữ.'); }).catch(function (e) { toast(e.message); });
+    }
+    else if (a === 'old') { setStatus('', ''); openOld(); }
+    else if (a === 'old-get') { b.disabled = true; restoreSnap(b.dataset.id).then(function (n) { setStatus(n ? 'Đã lấy lại ' + n + ' mục.' : 'Dữ liệu trong bản sao này vẫn còn đủ trên máy.', 'ok'); if (n && state && state.code) syncOnce('silent'); }).catch(function (e) { setStatus(e.message, 'bad'); }).finally(function () { b.disabled = false; }); }
     else if (a === 'stop') { if (win.confirm('Ngừng đồng bộ trên máy này?\n\nDữ liệu đang có trên máy vẫn giữ nguyên. Các máy khác vẫn tiếp tục dùng chung kho.')) { unpair(); give = null; if (modalView) modalView = 'start'; renderCard(); toast('Đã ngừng đồng bộ trên máy này.'); } }
   }
   /* 2.72: thẻ Đồng bộ nằm ở cuối Trang chủ, cạnh mã QR "Quét để trải nghiệm" (khung #hmvQrHomeRow
@@ -540,15 +799,22 @@
         renderCard(); if (!c) return;
         whenReady().then(function () {
           if (link) win.setTimeout(function () { confirmJoin(link); }, 400);
-          if (state && state.code) { syncOnce(); startLoop(); }
+          if (state && state.code) { renderHeldBar(); syncOnce(); startLoop(); }
         });
       });
       doc.addEventListener('visibilitychange', function () { if (!doc.hidden && state && state.code) syncOnce(); });
+      /* App mở ở nhiều tab: tab khác vừa đồng bộ hay lưu lớp thì tab này đọc lại, không giữ dữ liệu cũ rồi ghi đè. */
+      var touched = {}, waitTouch = 0;
+      win.addEventListener('storage', function (e) {
+        if (e.key === STATE_KEY) { state = loadState(); keys = null; startLoop(); renderHeldBar(); } else if (!LS_SYNC.test(e.key || '')) return;
+        touched[e.key] = 1; win.clearTimeout(waitTouch);
+        waitTouch = win.setTimeout(function () { var list = Object.keys(touched).filter(function (k) { return k !== STATE_KEY; }).map(function (k) { return 'ls:' + k; }), qs = touched[STATE_KEY] ? 1 : 0; touched = {}; refreshUi({ ls: list, qs: qs }); }, 300);
+      });
       win.addEventListener('online', function () { if (state && state.code) syncOnce(); });
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go); else go();
   }
 
-  api.syncOnce = syncOnce; api.openModal = openModal; api.publishShort = publishShort; api.resolveShort = resolveShort; api.pair = pair; api.create = create; api.unpair = unpair; api.state = function () { return state; };
+  api.syncOnce = syncOnce; api.openModal = openModal; api.publishShort = publishShort; api.resolveShort = resolveShort; api.pair = pair; api.pairMode = pairMode; api.snapList = snapList; api.restoreSnap = restoreSnap; api.decideHeld = decideHeld; api.create = create; api.unpair = unpair; api.state = function () { return state; };
   return api;
 });

@@ -1,6 +1,6 @@
 // Kiểm thử bản 2.0: "Bình chọn ngón tay". Camera giả của Chromium + bộ nhận diện bàn tay GIẢ (fake-hands.mjs).
 // Việc đếm ngón trên ảnh thật được kiểm riêng bằng mô hình MediaPipe thật (xem DOC-TRUOC.md).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/'; const fake = fs.readFileSync(path.join(__dirname, 'fake-hands.mjs'), 'utf8');
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 700) : '')); };
 const logs = [];

@@ -1,7 +1,7 @@
 // Kiểm thử bản 2.11: cài HỌC MÀ VUI như một ứng dụng (manifest, biểu tượng, nút "Cài ứng dụng", hướng dẫn theo thiết bị).
 // Trình duyệt thử là Chromium không giao diện: KHÔNG bấm được hộp thoại cài thật của trình duyệt. Bài này hỏi thẳng Chromium
 // (giao thức gỡ lỗi CDP: Page.getInstallabilityErrors / getAppManifest) xem trang có đủ điều kiện cài không, và giả lập sự kiện beforeinstallprompt.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/'; const APP = path.join(__dirname, '..', process.env.HMV_DIR || 'main31', 'app');
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };
 const get = p => new Promise((resolve, reject) => http.get(new URL(p, BASE), r => { const c = []; r.on('data', d => c.push(d)); r.on('end', () => resolve({ status: r.statusCode, type: r.headers['content-type'], body: Buffer.concat(c) })); }).on('error', reject));
