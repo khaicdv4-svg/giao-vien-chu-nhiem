@@ -1274,3 +1274,13 @@ html body #games .rh-zones[data-n="5"] .rh-zone-name,html body #games .rh-zones[
 /* 2.87: mục Video Toán (video-toan-cau.js) */
 #videoToanKhung{display:block;width:100%;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:520px;border:0;border-radius:18px;background:#f1f5f9}
 html.hmv-m #videoToanKhung{height:calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:420px}
+/* 2.88: mục Đồng hồ (dong-ho-cau.js) */
+#dongHoKhung{display:block;width:100%;height:calc(100vh - 130px);height:calc(100dvh - 130px);min-height:480px;border:0;border-radius:18px;background:#3fa9f5}
+html.hmv-m #dongHoKhung{height:calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:420px}
+html.hmv-dong-ho-to,html.hmv-dong-ho-to body{overflow:hidden}
+html.hmv-dong-ho-to #dongHoKhung,html.hmv-m.hmv-dong-ho-to #dongHoKhung{position:fixed;inset:0;z-index:2000;width:100%;height:100%;min-height:0;border-radius:0;box-sizing:border-box;padding-top:env(safe-area-inset-top)}
+html.hmv-dong-ho-to .hmv-mbar,html.hmv-dong-ho-to .hmv-mtabs{display:none!important}
+#dongHoNut{position:fixed;right:14px;bottom:18px;z-index:1290;min-height:48px;padding:8px 18px;border:3px solid #fff;border-radius:999px;background:#1f74e8;color:#fff;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px #10336b55;cursor:pointer}
+#dongHoNut[hidden]{display:none}
+#dongHoNut.reo{background:#ffcf33;color:#10336b}
+html.hmv-m #dongHoNut{bottom:calc(84px + env(safe-area-inset-bottom));font-size:17px}

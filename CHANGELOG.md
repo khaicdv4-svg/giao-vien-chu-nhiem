@@ -3,6 +3,13 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.88 (29/12/2026)
+- Mục mới "⏰ Đồng hồ" ở menu bên trái, dưới Vòng quay kết nối (điện thoại: mục Thêm). Đồng hồ số to, đếm ngược hoặc đếm xuôi, có ốc sên bò về đích để học sinh thấy còn bao lâu.
+- Đặt giờ, phút, giây tùy ý hoặc bấm nhanh từ 30 giây đến 35 phút. Đang chạy vẫn thêm, bớt được 1 phút.
+- Trong Cài đặt của đồng hồ: chọn nhạc nền, chuông hết giờ, tệp âm thanh riêng, âm lượng, thời gian reo, khung cảnh (đồng cỏ, biển, ban đêm).
+- Sang mục khác thì nhạc nền của đồng hồ tắt nhưng giờ vẫn đếm. Góc dưới bên phải có nút nhỏ hiện giờ, bấm vào để quay về. Hết giờ vẫn reo chuông.
+- Nút "Phóng to" để chiếu. Chạy được khi mất mạng.
+
 ## 2.87b (25/12/2026)
 - Video Toán: bấm "Tạo và phát video" là thấy ngay phản hồi. Nút đổi thành "Đang đọc đề...", báo lỗi hiện ngay dưới nút. Trước đây trên điện thoại dòng báo nằm khuất phía trên.
 - Chưa có khóa hoặc khóa sai thì có nút "Mở Kết nối AI" ngay dưới nút Tạo.

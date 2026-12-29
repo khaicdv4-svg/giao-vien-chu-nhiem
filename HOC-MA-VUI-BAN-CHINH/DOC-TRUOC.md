@@ -6,6 +6,16 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.88 – Đồng hồ lớp học (29/12/2026)
+
+- `app/dong-ho.html`: công cụ trọn trong một tệp (kiểu, hình SVG, mã), chạy trong iframe `#dongHoKhung`, chỉ tải khi mở mục lần đầu. Phông Baloo 2 lấy từ `assets/fonts` (đã có từ 2.87).
+- `app/dong-ho-cau.js`: thêm nút menu, section `#dongHo`, bọc `openView`. Khung gọi `hmvDongHoCau.bao()` (cập nhật nút nhỏ `#dongHoNut`) và `phongTo()` (lớp `hmv-dong-ho-to`, khung phủ kín màn hình vì iPhone không cho trang vào toàn màn hình). App gọi `hmvDongHo.roi()` / `vao()` khi rời, vào mục.
+- Giờ tính theo `Date.now()`, không cộng dồn từng nhịp, nên khung bị ẩn vẫn đúng giờ. Tải lại trang thì lượt đang đếm mất, chỉ nhớ thời gian đã đặt.
+- Nhạc và chuông có sẵn tạo bằng Web Audio, không thêm tệp âm thanh. Chữ số vẽ bằng đoạn thẳng SVG, không phụ thuộc phông.
+- Lưu trữ mới: localStorage `hmv_dong_ho_v1` (cài đặt), IndexedDB `hmv-dong-ho` (tệp âm thanh riêng, tối đa 15 MB). Không đụng khóa cũ. Tệp âm thanh riêng chưa nằm trong sao lưu và Đồng bộ các máy.
+- Kiểm thử: `kiem-thu/dong-ho.cjs`. Chưa nghe thử tiếng trên máy thật.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.88-dong-ho`.
+
 ## Bản 2.87b – Nút Tạo của Video Toán (25/12/2026)
 
 - Thầy báo "bấm tạo chưa hoạt động". Dựng lại được hai trường hợp bấm mà không thấy gì: (1) màn hình hẹp, `#noticeBar` và `#busyOverlay` nằm ngoài vùng nhìn, phía trên nút; (2) bấm Phát trước, `playVideo` khóa mọi nút trong lúc chờ giọng AI mà không hiện tiến độ.
