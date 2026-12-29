@@ -14,10 +14,10 @@ const TYPES = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', 
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const GOC = 'http://127.0.0.1:' + srv.address().port;
   const opts = process.env.HMV_CHROME ? { executablePath: process.env.HMV_CHROME } : fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {};
-  const browser = await chromium.launch(opts), errors = [], ngoai = [];
+  const browser = await chromium.launch(Object.assign({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--no-proxy-server'] }, opts)), errors = [], ngoai = [];
   const mo = async (w, h, sw, dt) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: sw ? 'allow' : 'block', isMobile: !!dt, hasTouch: !!dt }), page = await ctx.newPage();
-    await ctx.route(u => !u.href.startsWith(GOC) && /^http/.test(u.protocol), r => r.abort());   // không để app gọi dịch vụ thật
+    if (!sw) await ctx.route(u => !u.href.startsWith(GOC) && /^http/.test(u.protocol), r => r.abort());   // không để app gọi dịch vụ thật (bài mất mạng cần service worker nên không chặn kiểu này)
     page.on('pageerror', e => errors.push(e.message)); page.on('dialog', d => d.accept());
     page.on('request', q => { if (/dong-ho/.test(q.frame().url()) && !q.url().startsWith(GOC) && /^http/.test(q.url())) ngoai.push(q.url()); });
     await page.goto(GOC + '/'); await page.waitForFunction(() => window.audioDB && document.querySelector('.sidebar [data-view="dongHo"]'), null, { timeout: 20000 });
