@@ -1,5 +1,5 @@
 'use strict';
-// Bản 2.88: mục Đồng hồ (đếm ngược, đếm xuôi, nhạc nền, chuông), giờ vẫn đếm khi sang mục khác.
+// Bản 2.89: mục Đồng hồ (đếm ngược, đếm xuôi, nhạc nền, chuông), giờ vẫn đếm khi sang mục khác.
 // Chạy: NODE_PATH=/duong/dan/node_modules node HOC-MA-VUI-BAN-CHINH/kiem-thu/dong-ho.cjs   (HMV_ANH=thư-mục để chụp ảnh)
 // Máy chủ tĩnh tại chỗ, không gọi dịch vụ thật.
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http'), assert = require('node:assert/strict');
@@ -63,7 +63,7 @@ const TYPES = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', 
   await ctx.close();
   await check('Điện thoại 390px: vừa khung, không tràn', async () => { const d = await mo(390, 844, false, true); await vao(d.page); assert.ok(await vua(d.page)); await chup(d.page, 'dien-thoai'); await d.page.frameLocator('#dongHoKhung').locator('#bBig').click(); await d.page.frameLocator('#dongHoKhung').locator('#go').click(); await chup(d.page, 'dien-thoai-to'); await d.ctx.close(); });
   await check('Mất mạng, tải lại trang vẫn mở được Đồng hồ', async () => {
-    const d = await mo(1280, 720, true); await d.page.waitForFunction(async () => { const c = await caches.open((await caches.keys()).find(k => /2\.8[89]|2\.9/.test(k)) || 'x'); return !!(await c.match('./dong-ho.html')) && !!(await c.match('./assets/fonts/Baloo2-800-vietnamese.woff2')); }, null, { timeout: 30000 });
+    const d = await mo(1280, 720, true); await d.page.waitForFunction(async () => { const c = await caches.open((await caches.keys()).find(k => /ban-chinh-/.test(k)) || 'x'); return !!(await c.match('./dong-ho.html')) && !!(await c.match('./assets/fonts/Baloo2-800-vietnamese.woff2')); }, null, { timeout: 30000 });
     await d.page.reload(); await d.ctx.setOffline(true); await d.page.reload(); await d.page.waitForFunction(() => document.querySelector('.sidebar [data-view="dongHo"]'), null, { timeout: 20000 }); const g = await vao(d.page); assert.match(await so(g), /5 phút/); await d.ctx.close();
   });
   await check('Không lỗi trang, không gọi địa chỉ ngoài', async () => { assert.deepEqual(errors, []); assert.deepEqual(ngoai, []); });

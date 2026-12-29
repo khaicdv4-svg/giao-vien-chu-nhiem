@@ -3,12 +3,20 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
-## 2.88 (29/12/2026)
+## 2.89 (29/12/2026)
 - Mục mới "⏰ Đồng hồ" ở menu bên trái, dưới Vòng quay kết nối (điện thoại: mục Thêm). Đồng hồ số to, đếm ngược hoặc đếm xuôi, có ốc sên bò về đích để học sinh thấy còn bao lâu.
 - Đặt giờ, phút, giây tùy ý hoặc bấm nhanh từ 30 giây đến 35 phút. Đang chạy vẫn thêm, bớt được 1 phút.
 - Trong Cài đặt của đồng hồ: chọn nhạc nền, chuông hết giờ, tệp âm thanh riêng, âm lượng, thời gian reo, khung cảnh (đồng cỏ, biển, ban đêm).
 - Sang mục khác thì nhạc nền của đồng hồ tắt nhưng giờ vẫn đếm. Góc dưới bên phải có nút nhỏ hiện giờ, bấm vào để quay về. Hết giờ vẫn reo chuông.
 - Nút "Phóng to" để chiếu. Chạy được khi mất mạng.
+
+## 2.88 (25/12/2026)
+- Sửa lỗi làm mất bộ câu hỏi khi đồng bộ: điện thoại đang mở sẵn app, quét mã mở thêm một trang, rồi sửa câu hỏi ở trang cũ thì các bộ vừa nhận bị xóa, máy tính mất theo. Nay app chỉ ghi đúng bộ vừa sửa.
+- Trước khi ghép máy, app cho xem mỗi máy đang có bao nhiêu bộ câu hỏi, bao nhiêu lớp, rồi hỏi chiều đồng bộ: "Đồng bộ tất cả, không mất gì" (nên dùng), "Từ máy tính sang điện thoại" hoặc "Từ điện thoại sang máy tính". Máy đã ghép thì bấm "⇄ Chọn chiều đồng bộ".
+- Máy khác xóa bộ câu hỏi hay lớp thì máy này không xóa theo ngay. App hiện dòng nhắc để thầy cô chọn giữ lại hoặc xóa.
+- Mỗi lần đồng bộ sắp thay hoặc xóa dữ liệu, app cất một bản sao trên máy. Bấm "↶ Lấy lại dữ liệu cũ" trong hộp Đồng bộ các máy để lấy lại.
+- Hai máy cùng sửa một bộ câu hỏi thì giữ cả hai bản.
+- Mọi máy đã ghép cần cập nhật lên bản này. Máy còn dùng bản cũ vẫn xóa theo mà không hỏi.
 
 ## 2.87b (25/12/2026)
 - Video Toán: bấm "Tạo và phát video" là thấy ngay phản hồi. Nút đổi thành "Đang đọc đề...", báo lỗi hiện ngay dưới nút. Trước đây trên điện thoại dòng báo nằm khuất phía trên.

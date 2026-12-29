@@ -1,4 +1,4 @@
-/* BAN-CHINH 2.88 · Mục "Đồng hồ" ở menu bên trái.
+/* BAN-CHINH 2.89 · Mục "Đồng hồ" ở menu bên trái.
  * - Công cụ nằm ở dong-ho.html, mở trong khung (iframe) để kiểu chữ, màu sắc không lẫn với app. Khung chỉ tải khi bấm vào mục lần đầu.
  * - Rời mục thì nhạc nền của đồng hồ tắt, giờ vẫn đếm, hết giờ vẫn reo. Nút nhỏ ở góc màn hình hiện giờ còn lại, bấm vào để quay về.
  */
