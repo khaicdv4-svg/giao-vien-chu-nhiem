@@ -1,7 +1,7 @@
 // Kiểm thử bản 2.7: tiếng ĐÚNG / SAI (assets/audio/tra-loi-dung.mp3, tra-loi-sai.mp3) khi một câu trả lời được chấm, ở mọi trò chơi.
 // Trình duyệt thử KHÔNG có loa: bài này kiểm việc đúng tệp ĐƯỢC PHÁT vào đúng lúc, đúng âm lượng – không nghe được tiếng thật.
 // Camera là camera giả của Chromium, bộ nhận diện bàn tay là GIẢ (qa11/fake-hands.mjs), giọng đọc ở phần J là GIẢ (qa13/fake-speech.js).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/'; const APP = path.join(__dirname, '..', process.env.HMV_DIR || 'main31', 'app');
 const fake = fs.readFileSync(path.join(__dirname, '..', 'qa11', 'fake-hands.mjs'), 'utf8');
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };

@@ -1,5 +1,5 @@
 // Kiểm thử bản 2.15: Kéo co – cảnh hai đội kéo co thay cho dây + lá cờ.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const path = require('path');
+const { chromium } = require('playwright'); const path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const res = []; const ok = (n, c, d) => { res.push({ pass: !!c }); console.log((c ? 'PASS ' : 'FAIL ') + n + (!c && d !== undefined ? ' :: ' + JSON.stringify(d).slice(0, 700) : '')); };
 const logs = [];

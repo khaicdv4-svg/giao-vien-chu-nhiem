@@ -1,4 +1,4 @@
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require('playwright');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 exports.BASE = BASE;
 exports.open = async function (opts = {}) {

@@ -1,7 +1,7 @@
 // Kiểm thử bản 2.9: hai trò chơi mới dùng camera – "Bàn tay phép thuật" và "Giơ tay giành quyền".
 // Camera là camera giả của Chromium; bộ nhận diện bàn tay là GIẢ (qa19/fake-hands2.mjs) – bàn tay được đặt bằng window.__hands.
 // Giọng đọc ở phần đọc to là GIẢ (qa13/fake-speech.js). Không kiểm được với bàn tay và webcam thật.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.HMV_URL || 'http://127.0.0.1:8780/';
 const fake = fs.readFileSync(path.join(__dirname, 'fake-hands2.mjs'), 'utf8');
 const res = []; const ok = (n, c, d) => { res.push({ name: n, pass: !!c, detail: d === undefined ? '' : d }); console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefined && !c ? ' :: ' + JSON.stringify(d).slice(0, 900) : '')); };

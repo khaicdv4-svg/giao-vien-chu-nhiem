@@ -117,6 +117,10 @@ Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUO
 ## 2.72 (08/12/2026)
 - Thẻ Đồng bộ máy tính – điện thoại chuyển ra cuối Trang chủ, nằm cạnh mã QR "Quét để trải nghiệm". Trong Cài đặt còn nút "Mở thẻ Đồng bộ" dẫn tới đó.
 
+## Tài liệu và dọn dẹp (05/12/2026, app không đổi)
+- Bản V1.0 cũ chuyển vào `luu-tru/ban-v1/`; gốc repo chỉ còn tài liệu và thư mục chính.
+- Thêm lệnh `npm test`, trang quyền riêng tư và giấy phép.
+
 ## 2.71 (05/12/2026)
 - Danh sách trò chơi dùng chung: trò mới tự hiện ở Trang chủ, Thư viện trò chơi và nút Chơi ngay của Kho câu hỏi.
 
