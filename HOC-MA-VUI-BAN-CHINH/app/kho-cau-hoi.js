@@ -489,7 +489,7 @@
 
     win.questionBankRender = bankHtml;
     win.renderQuestions = function () { var el = doc.getElementById('questions'); if (el) el.innerHTML = bankHtml(); };
-    win.hmvKho = { validity: validity, kindOf: kindOf, compatibility: compatibility, gameCounts: gameCounts, renderBank: bankHtml, seedDemo: seedDemo, pruneHidden: pruneHidden, syncHidden: syncHidden, removeSets: removeSets, hiddenIds: hiddenIds, HIDDEN_KEY: HIDDEN_KEY, practice: practice, answerMatches: answerMatches, refresh: refresh };
+    win.hmvKho = { validity: validity, kindOf: kindOf, compatibility: compatibility, gameCounts: gameCounts, renderBank: bankHtml, seedDemo: seedDemo, pruneHidden: pruneHidden, editedDemo: editedDemo, syncHidden: syncHidden, removeSets: removeSets, hiddenIds: hiddenIds, HIDDEN_KEY: HIDDEN_KEY, practice: practice, answerMatches: answerMatches, refresh: refresh };
     win.hmvC7B = win.hmvKho;
     var active = doc.getElementById('questions'); if (active && active.classList.contains('active')) win.renderQuestions();
     hiddenSeen = hiddenIds();

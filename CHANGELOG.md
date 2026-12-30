@@ -3,6 +3,14 @@
 Mỗi bản một mục, mới nhất ở trên. Số bản lấy theo `HOC-MA-VUI-BAN-CHINH/app/sw.js`.
 Ghi chú kỹ thuật chi tiết từng bản xem `HOC-MA-VUI-BAN-CHINH/DOC-TRUOC.md`.
 
+## 2.90 (30/12/2026)
+- Đồng bộ các máy có thêm nút "Đăng nhập bằng Gmail". Đăng nhập cùng một Gmail trên máy nào thì dữ liệu về máy đó, khỏi lấy mã. Mã 12 chữ số và mã QR vẫn dùng như cũ.
+- Lần đầu, app hỏi có đưa dữ liệu của máy đang dùng lên Gmail không. Không phải dữ liệu của mình thì chọn không đưa.
+- Máy dùng chung, màn hình trên lớp: app cất riêng dữ liệu đang có, chỉ hiện dữ liệu của người đăng nhập. Bấm "Đăng xuất" thì app gửi phần vừa làm lên, dọn khỏi máy và trả lại dữ liệu cũ. Mất mạng thì app chưa cho đăng xuất, để không mất phần vừa làm.
+- Quên đăng xuất quá 10 giờ thì lần mở sau app nhắc.
+- Ảnh học sinh, Video Toán, khóa Gemini không đi theo Gmail.
+- Không đăng nhập được khi mở app trong Zalo hoặc Facebook, vì Google chặn. Hãy mở bằng Chrome hoặc Safari.
+
 ## 2.89 (29/12/2026)
 - Mục mới "⏰ Đồng hồ" ở menu bên trái, dưới Vòng quay kết nối (điện thoại: mục Thêm). Đồng hồ số to, đếm ngược hoặc đếm xuôi, có ốc sên bò về đích để học sinh thấy còn bao lâu.
 - Đặt giờ, phút, giây tùy ý hoặc bấm nhanh từ 30 giây đến 35 phút. Đang chạy vẫn thêm, bớt được 1 phút.

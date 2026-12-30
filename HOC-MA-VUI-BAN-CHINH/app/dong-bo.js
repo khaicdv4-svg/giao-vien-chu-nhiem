@@ -150,20 +150,25 @@
   if (!win || !win.document) return api;
 
   /* ---------- Trình duyệt ---------- */
-  var doc = win.document, cfg = null, cfgTried = false, keys = null, state = loadState(), busy = null, timer = 0, status = { text: '', tone: '' };
+  var doc = win.document, cfg = null, cfgWait = null, keys = null, state = loadState(), busy = null, timer = 0, status = { text: '', tone: '' };
 
   function loadState() { try { return JSON.parse(win.localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { return null; } }
   function saveState() { try { if (state) win.localStorage.setItem(STATE_KEY, JSON.stringify(state)); else win.localStorage.removeItem(STATE_KEY); } catch (e) { setStatus('Bộ nhớ máy đầy, chưa lưu được trạng thái đồng bộ.', 'bad'); } }
   function toast(t) { if (typeof win.showToast === 'function') win.showToast(t); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* 2.90: chế độ máy dùng chung (tai-khoan-gmail.js). Đang đổi dữ liệu dở ('vao' / 'ra') thì tuyệt đối không đồng bộ. */
+  var MARK = 'hmv_dung_chung', ext = null;
+  function markNow() { try { return JSON.parse(win.localStorage.getItem(MARK) || 'null'); } catch (e) { return null; } }
+  function switching() { var m = markNow(); return !!m && m.step !== 'trong'; }
+  function isShared() { return !!(state && state.shared); }
   function setStatus(text, tone) { status = { text: text, tone: tone || '' }; Array.prototype.forEach.call(doc.querySelectorAll('#dbStatus,[data-db-status]'), function (el) { el.textContent = text; el.className = 'db-status ' + (tone || ''); }); }
   function timeText(iso) { if (!iso) return ''; var d = new Date(iso); return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString('vi-VN'); }
 
   function decodeRole(key) { var p = String(key).split('.')[1]; if (!p) return ''; try { return String(JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/'))).role || ''); } catch (e) { return ''; } }
   function loadConfig() {
-    if (cfgTried) return Promise.resolve(cfg); cfgTried = true;
+    if (cfgWait) return cfgWait; /* 2.90: hai nơi gọi cùng lúc thì cùng chờ một lần tải */
     if (!win.fetch) return Promise.resolve(null);
-    return win.fetch(CONFIG_URL, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+    return cfgWait = win.fetch(CONFIG_URL, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
       if (!c) return null; var url = String(c.supabaseUrl || '').trim().replace(/\/+$/, ''), key = String(c.supabaseAnonKey || '').trim();
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url)) return null;
       if (!key || /secret|service/i.test(key) || decodeRole(key) === 'service_role') return null;
@@ -237,7 +242,8 @@
   function snapRun(mode, fn) {
     return snapDb().then(function (d) { return new Promise(function (ok, no) { var tx = d.transaction('ban', mode), out = fn(tx.objectStore('ban')); tx.oncomplete = function () { d.close(); ok(out && out.result); }; tx.onerror = tx.onabort = function () { d.close(); no(tx.error || Error('lỗi lưu trữ')); }; }); });
   }
-  function snapList() { return snapRun('readonly', function (s) { return s.getAll(); }).then(function (l) { return (l || []).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }); }
+  /* Máy dùng chung: chỉ thấy bản sao tạo trong lượt đăng nhập này, không thấy của người dùng trước. */
+  function snapList() { return snapRun('readonly', function (s) { return s.getAll(); }).then(function (l) { var m = markNow(); return (l || []).filter(function (x) { return !m || x.at >= m.at; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }); }
   /* kind: 'xoa' (sắp xóa), 'sua' (sắp thay nội dung), 'chieu' (trước khi ghép theo chiều). Không cất được thì không đồng bộ. */
   function snapSave(kind, items) {
     if (!Object.keys(items).length) return Promise.resolve();
@@ -247,6 +253,7 @@
       return old.length ? snapRun('readwrite', function (s) { old.forEach(function (x) { s.delete(x.id); }); }).catch(function () {}) : null;
     }, function () { throw Error('Máy không đủ chỗ cất bản sao nên app chưa đồng bộ, để tránh mất dữ liệu. Hãy giải phóng bộ nhớ rồi thử lại.'); });
   }
+  function dropSnaps(since) { return snapRun('readonly', function (s) { return s.getAll(); }).then(function (l) { return snapRun('readwrite', function (s) { (l || []).forEach(function (x) { if (x.at >= since) s.delete(x.id); }); }); }); }
   function pick(local, list) { var o = {}; list.forEach(function (k) { if (GUARD.test(k) && local[k] != null) o[k] = local[k]; }); return o; }
   function demoNames() { try { return typeof defaultStudents !== 'undefined' ? defaultStudents : []; } catch (e) { return []; } } // eslint-disable-line no-undef
   function joinClass(base, extra) {
@@ -315,6 +322,7 @@
     if (busy) return busy;
     busy = locked(function () { return (function run(attempt, full) {
       /* Tab khác có thể vừa đồng bộ: lấy lại trạng thái mới nhất. */
+      if (switching()) return Promise.resolve(false);
       var fromDisk = loadState(); if (!fromDisk || !fromDisk.code) { state = null; return Promise.resolve(false); }
       if (state && fromDisk.code !== state.code) keys = null; state = fromDisk;
       return loadConfig().then(function (c) {
@@ -384,10 +392,12 @@
       return { here: countItems(r[0]), there: countItems(values(r[1].items)), by: r[1].by };
     });
   }
-  function pairMode(code, mode) {
+  function pairMode(code, mode, acct) {
+    if (isShared() || switching()) return Promise.reject(Error(SHARED_MSG));
     var raw = fromB32(code); if (!raw) return Promise.reject(Error('Mã ghép không đúng. Mã có 26 ký tự chữ và số.'));
     var clean = toB32(raw);
     if (mode === 'both' && state && state.code === clean) return syncOnce('silent').then(function (ok) { if (!ok) throw Error(status.text || 'Chưa đồng bộ được.'); return true; });
+    if (!acct && state && state.code === clean) acct = state.acct;
     return locked(function () { return online().then(function () { return deriveKeys(clean); }).then(function run(k, attempt) {
       attempt = attempt || 0;
       return Promise.all([readLocal(), readRemote(k)]).then(function (r) {
@@ -402,6 +412,7 @@
           if (rev < 0) { if (attempt < 2) return run(k, attempt + 1); throw Error('Máy khác đang gửi dữ liệu. Chờ vài giây rồi thử lại.'); }
           return applyLocal(fill(m), m.apply).then(function (res) {
             keys = k; state = { code: clean, rev: rev, tracked: m.tracked, fresh: false, creating: false, held: {}, last: new Date().toISOString(), since: new Date().toISOString() };
+            if (acct) state.acct = acct;
             saveState(); setStatus('Đã đồng bộ lúc ' + timeText(state.last), 'ok');
             pickClass(m.doc); refreshUi(res); startLoop(); renderCard(); renderHeldBar(); return true;
           });
@@ -440,7 +451,9 @@
   }
   function whenReady() { return new Promise(function (resolve) { (function wait(n) { if (db() || n <= 0) resolve(); else win.setTimeout(function () { wait(n - 1); }, 250); })(80); }); }
 
+  var SHARED_MSG = 'Máy dùng chung đang có người đăng nhập Gmail. Hãy đăng xuất trước.';
   function pair(code, creating) {
+    if (isShared() || switching()) return Promise.reject(Error(SHARED_MSG));
     var raw = fromB32(code); if (!raw) return Promise.reject(Error('Mã ghép không đúng. Mã có 26 ký tự chữ và số.'));
     var clean = toB32(raw);
     keys = null;
@@ -565,10 +578,11 @@
   }
 
   /* ---------- 2.88: các màn chọn chiều, chờ quyết định xóa, lấy lại dữ liệu cũ ---------- */
-  var choice = null, OWN_VIEW = { choose: 1, held: 1, old: 1 };
-  function choose(code, burn) {
+  var choice = null, OWN_VIEW = { choose: 1, held: 1, old: 1, acct: 1 };
+  function choose(code, burn, acct) {
+    if (isShared()) { setStatus(SHARED_MSG, 'bad'); toast(SHARED_MSG); return Promise.resolve(); }
     return preview(code).then(function (p) {
-      setStatus('', ''); choice = { code: code, burn: burn, p: p };
+      setStatus('', ''); choice = { code: code, burn: burn, p: p, acct: acct };
       if (!modal()) openModal('take'); modal().hidden = false; modalView = 'choose'; renderModal(true);
     }).catch(function (e) { setStatus(e.message, 'bad'); toast(e.message); });
   }
@@ -589,7 +603,7 @@
     var from = way === 'pull' ? c.p.there : c.p.here, to = way === 'pull' ? c.p.here : c.p.there, where = way === 'pull' ? 'máy này' : 'máy kia';
     if (way !== 'both' && (to.sets || to.classes) && !win.confirm('Dữ liệu trên ' + where + ' sẽ được thay.\n\n• ' + where.charAt(0).toUpperCase() + where.slice(1) + ' đang có: ' + countText(to) + '\n• Thay bằng: ' + countText(from) + (from.sets < to.sets ? '\n\nCHÚ Ý: bên thay có ít bộ câu hỏi hơn.' : '') + '\n\nKhông chắc thì bấm Hủy rồi chọn "Đồng bộ tất cả".')) return;
     c.running = true; setStatus('Đang đồng bộ…', 'busy');
-    pairMode(c.code, way).then(function () {
+    pairMode(c.code, way, c.acct).then(function () {
       if (c.burn) c.burn(); choice = null;
       status = { text: 'Xong! Máy này đã nhận dữ liệu và sẽ tự đồng bộ.', tone: 'ok' };
       modalView = 'on'; renderCard(); toast('Đã ghép xong. Dữ liệu sẽ tự đồng bộ.');
@@ -652,9 +666,10 @@
     var head = '<section class="db-box"><header><b>🔗 Đồng bộ các máy</b><button class="btn soft" data-db="close">Đóng</button></header>', body = '';
     if (!cfg) body = '<p class="db-sub">App chưa có cấu hình máy chủ đồng bộ nên chức năng đang tắt.</p>';
     else if (modalView === 'choose' && choice) body = chooseHtml();
+    else if (modalView === 'acct' && ext) body = ext.view();
     else if (modalView === 'held') body = heldHtml();
     else if (modalView === 'old') body = oldHtml();
-    else if (modalView === 'start') body = '<p class="db-lead">Thầy cô đang đứng ở máy nào?</p>'
+    else if (modalView === 'start') body = (ext ? ext.block() + '<p class="db-or">hoặc dùng mã, không cần đăng nhập</p>' : '') + '<p class="db-lead">Thầy cô đang đứng ở máy nào?</p>'
       + '<div class="db-big2"><button class="btn color" data-db="give">📤 Máy này đã có dữ liệu<small>Ví dụ: máy tính ở nhà. Bấm để lấy mã.</small></button>'
       + '<button class="btn soft" data-db="take">📥 Máy này cần nhận dữ liệu<small>Ví dụ: màn hình tương tác trên lớp. Bấm để nhập mã.</small></button></div>'
       + '<p class="db-sub">Làm một lần cho mỗi máy. Sau đó các máy tự khớp nhau mỗi 30 giây khi có mạng.</p>'
@@ -676,10 +691,15 @@
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text) + '</p>'
       + '<p class="db-sub">Chưa có mã? Trên máy có dữ liệu, mở <b>🔗 Đồng bộ các máy</b> (menu bên trái) → <b>📤 Máy này đã có dữ liệu</b>. Dữ liệu chỉ có trên máy này vẫn được giữ và gộp vào.</p>'
       + '<details class="db-more"><summary>Có mã dài 26 ký tự hoặc muốn quét QR?</summary><label class="db-code">Mã dài hoặc đường link<input class="input" id="dbCodeInput" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" autocomplete="off" autocapitalize="characters"></label><div class="db-actions"><button class="btn soft" data-db="join">Ghép bằng mã dài</button><button class="btn soft" data-db="scan">📷 Quét mã QR</button></div></details>';
+    else if (isShared()) body = (ext ? ext.block() : '')
+      + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
+      + '<div class="db-actions"><button class="btn soft" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="old">↶ Lấy lại dữ liệu cũ</button></div>'
+      + '<p class="db-sub">Ảnh học sinh, Video Toán và khóa Gemini không đi theo Gmail. Đã thêm trên máy này thì vẫn nằm lại máy, thầy cô nhớ tự xóa.</p>';
     else body = '<p class="db-lead"><span class="db-on">Đang bật</span> Máy này đang dùng chung dữ liệu với các máy đã ghép.</p>'
       + '<p data-db-status class="db-status ' + esc(status.tone) + '">' + esc(status.text || lastText()) + '</p>'
       + '<div class="db-actions"><button class="btn color" data-db="now">⟳ Đồng bộ ngay</button><button class="btn soft" data-db="direction">⇄ Chọn chiều đồng bộ</button><button class="btn soft" data-db="give">📤 Lấy mã cho máy khác</button><button class="btn soft" data-db="old">↶ Lấy lại dữ liệu cũ</button></div>'
       + inputBlock('📥 Nhận dữ liệu từ máy khác: gõ mã 12 chữ số đang hiện trên máy kia')
+      + (ext ? ext.block() : '')
       + '<div class="db-actions"><button class="btn soft db-stop" data-db="stop">Ngừng đồng bộ trên máy này</button></div>';
     var keep = doc.getElementById('dbShortInput'), typed = keep ? keep.value : '';
     m.innerHTML = head + body + '</section>';
@@ -718,6 +738,8 @@
   function onClick(e) {
     var b = e.target.closest && e.target.closest('[data-db]'); if (!b) return;
     var a = b.dataset.db;
+    if (a.indexOf('tk-') === 0) { if (ext) ext.click(a); return; }
+    if (isShared() && /^(give|take|create|join|join-short|scan|direction|stop)$/.test(a)) { openModal('on'); setStatus(SHARED_MSG, 'bad'); return; }
     if (a === 'open') openModal();
     else if (a === 'give') openModal('give');
     else if (a === 'take') { setStatus('', ''); openModal('take'); }
@@ -815,6 +837,14 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go); else go();
   }
 
+  api.extend = function (x) { ext = x; renderCard(); };
+  api.preview = preview;
+  api.core = {
+    MARK: MARK, STATE_KEY: STATE_KEY, LS_SYNC: LS_SYNC, esc: esc, toast: toast, setStatus: setStatus, countText: countText, locked: locked, whenReady: whenReady,
+    readLocal: readLocal, readRemote: readRemote, deriveKeys: deriveKeys, dropSnaps: dropSnaps, choose: choose, openModal: openModal, openHeld: openHeld,
+    online: function () { return online().then(function () { return cfg; }); },
+    patchState: function (p) { if (!state) return; for (var k in p) state[k] = p[k]; saveState(); renderCard(); }
+  };
   api.syncOnce = syncOnce; api.openModal = openModal; api.publishShort = publishShort; api.resolveShort = resolveShort; api.pair = pair; api.pairMode = pairMode; api.snapList = snapList; api.restoreSnap = restoreSnap; api.decideHeld = decideHeld; api.create = create; api.unpair = unpair; api.state = function () { return state; };
   return api;
 });
