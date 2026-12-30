@@ -1238,6 +1238,13 @@ html.hmv-m .tug-scene-wrap .tk-scene{max-height:none}
 .db-list .btn{flex:none}
 .db-held-bar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;width:min(520px,calc(100% - 24px));display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff;color:#17324d;border:2px solid #f59e0b;border-radius:16px;padding:10px 14px;font-weight:700;box-shadow:0 12px 32px rgba(15,23,42,.3)}
 .db-held-bar .btn{flex:none}
+.db-gmail{display:grid;gap:6px;justify-items:center;text-align:center;border:1px solid #cbd5e1;border-radius:16px;padding:14px;background:#f8fafc}
+.db-gmail p{margin:0}
+.db-google{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:0 26px;font-size:18px;font-weight:800;background:#fff;border:1px solid #94a3b8}
+.db-or{text-align:center;color:#64748b;margin:0;font-weight:700}
+.tk-bar{bottom:12px;width:auto;max-width:calc(100% - 24px);border-color:#6848ef;padding:6px 8px 6px 14px;font-size:14px}
+.tk-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:760px){.tk-bar{bottom:calc(76px + env(safe-area-inset-bottom))}.tk-bar~.db-held-bar:not(.tk-bar){bottom:calc(140px + env(safe-area-inset-bottom))}}
 .sidebar .db-top-on::after{margin-left:auto;content:'';width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block}
 @media (max-width:700px){.db-steps,.db-big2{grid-template-columns:1fr}.db-more .db-qr,.db-qr-open{grid-template-columns:1fr}.db-qr{grid-template-columns:1fr}.db-qr-img{max-width:240px;margin:auto}.db-actions{display:grid;grid-template-columns:1fr 1fr}.db-actions .db-stop{grid-column:1/-1}}
 

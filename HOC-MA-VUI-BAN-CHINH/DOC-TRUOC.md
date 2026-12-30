@@ -6,6 +6,16 @@
 
 **Trạng thái: ĐẠT kiểm thử phần mềm trên trình duyệt – CHỜ THẦY NGHIỆM THU.** Bản này chưa chạy trên Chrome của máy thầy và camera chưa thử với webcam thật (xem mục 5).
 
+## Bản 2.90 – Đăng nhập Gmail để đồng bộ (30/12/2026)
+
+- `app/tai-khoan-gmail.js` (mới), dùng `HmvDongBo.core` và `HmvDongBo.extend` của `dong-bo.js`. Đăng nhập Google qua Supabase Auth theo PKCE, không thêm thư viện. Tài khoản chỉ giữ mã ghép 26 ký tự; lấy được mã thì đăng xuất phiên ngay, không cất token. Sau đó là cơ chế đồng bộ cũ.
+- Supabase: `supabase/migrations/20261230090000_hmv_tai_khoan_gmail.sql` thêm bảng `hmv_tai_khoan` (RLS, mỗi người chỉ đọc và tạo dòng của mình). Không đổi bảng và hàm đang chạy. **Chưa chạy trên máy chủ thật.** Phải bật nhà cung cấp Google và thêm địa chỉ app vào Redirect URLs.
+- Riêng tư: mã ghép nằm trong bảng nên người quản trị Supabase về kĩ thuật mở được kho gắn Gmail. Kho chỉ ghép bằng mã thì không.
+- Máy dùng chung: dữ liệu cũ cất nguyên ở IndexedDB `hmv-may-dung-chung`; localStorage `hmv_dung_chung` ghi bước đang làm (`vao`, `trong`, `ra`). Đang `vao` / `ra` thì `syncOnce` không chạy, mở lại app sẽ trả dữ liệu cũ. Đăng xuất chỉ dọn khi mọi mục đã khớp với kho.
+- Sửa kèm: `loadConfig` trả về rỗng khi hai nơi gọi cùng lúc; nay cùng chờ một lần tải. `sw.js` không lưu đệm địa chỉ có `?code=`.
+- Kiểm thử: `kiem-thu/dang-nhap-gmail.cjs` (Google và Supabase giả), luật bảng thử bằng Postgres trong bộ nhớ. Chưa thử với Google thật, iPhone, màn hình tương tác.
+- Bộ nhớ đệm offline: `hmv-ban-chinh-2.90-dang-nhap-gmail`.
+
 ## Bản 2.89 – Đồng hồ lớp học (29/12/2026)
 
 - `app/dong-ho.html`: công cụ trọn trong một tệp (kiểu, hình SVG, mã), chạy trong iframe `#dongHoKhung`, chỉ tải khi mở mục lần đầu. Phông Baloo 2 lấy từ `assets/fonts` (đã có từ 2.87).

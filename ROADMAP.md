@@ -5,7 +5,7 @@ Luật chung xem `SPEC.md`. Đánh dấu `[x]` khi việc đã lên bản cả t
 
 File có ở hai repo: `giao-vien-chu-nhiem` (bản cả trường dùng) và `hoc-ma-vui-nang-cap` (bản nâng cấp). Sửa bên nào thì chép sang bên kia cho hai bản giống nhau.
 
-Cập nhật lần cuối: 29/12/2026, bản 2.89.
+Cập nhật lần cuối: 30/12/2026, bản 2.90 (đang thử).
 
 ## Giai đoạn 1: Bản web cả trường dùng (đang chạy)
 
@@ -39,6 +39,7 @@ Cập nhật lần cuối: 29/12/2026, bản 2.89.
 - [x] Mục Video Toán: AI dựng video tóm tắt đề toán có lời văn, chung API key, lưu theo lớp, tải MP4 (2.87)
 - [x] Đồng bộ an toàn: chọn chiều, hỏi trước khi xóa, giữ bản sao và lấy lại được (2.88)
 - [x] Mục Đồng hồ: đếm ngược, đếm xuôi, nhạc nền và chuông tùy chọn, phóng to để chiếu (2.89)
+- [ ] Đăng nhập Gmail để đồng bộ, có chế độ máy dùng chung (2.90): đã làm trên nhánh `claude/gmail`, chờ bật Google trên Supabase, thầy thử rồi mới gộp
 - [ ] Trợ lý AI: thêm file PDF có chữ thì thẻ file bị ẩn (bài `nguon-file-tro-ly.cjs` chưa đạt)
 - [ ] Giáo viên Tiếng Anh xem lại 30 câu mẫu và nghe thử giọng Anh trên máy thật
 
